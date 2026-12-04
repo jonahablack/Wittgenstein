@@ -36,6 +36,10 @@ services:
         value: "jev"
       - key: TYPESAFE_API_KEY
         sync: false
+      # Demo: let the site's key pay for the Jev "did the passages contain the answer?" check on
+      # /v1/check. Remove to make callers send their own key (X-TypeSafe-Key header).
+      - key: WITTGENSTEIN_EVIDENCE_JEV
+        value: "on"
       # Optional, set in the dashboard: language-model answers, and keys for the public /v1 API.
       - key: OPENAI_API_KEY
         sync: false

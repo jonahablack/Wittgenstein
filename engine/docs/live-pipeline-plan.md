@@ -409,3 +409,37 @@ Added 2026-11-05 (red-teaming; scripts/redteam/, tests/unit/test_live_redteam.py
 Measured on a 40-question held-out set answered by Qwen2-1.5B (labels by Claude, not
 clinicians): 10/11 content errors and 9/9 non-answers flagged; 4/18 correct answers drew
 a content false alarm (paraphrase), 7/18 a true missing-citation flag only.
+
+Added 2026-12-03 (evidence confidence and known blind spots; `live/evidence_confidence.py`,
+`tests/unit/test_evidence_confidence.py`, docs/integration.md):
+
+- `POST /v1/check` results carry `evidence_confidence`: the estimated chance that every
+  passage the question needs is in the top 5, with a band, the basis of the estimate, what
+  was inferred (text type, question type, chunker and ranker family, passage size) and the
+  ranked-list signals. Retrieval only; it never adds, clears or changes a flag or
+  `needs_review`. `GET /v1/blind-spots` returns the model card.
+- Portable by construction: pipelines are described by family and measured passage size,
+  not by name; scores are scaled within each list; anything undeclared is averaged over
+  the studied mix and listed in `basis.reasons`.
+- Blind spots surface per answer only above a fixed bar (failure rate among answers rated
+  safe >= 1.5x overall, combinations confirmed on held-out documents). Every result carries
+  `basis.calibration`: on held-out pipelines the ranking transferred, the absolute level
+  did not.
+- The fitted model file is derived from study results and is not in the repository
+  (`WITTGENSTEIN_EVIDENCE_MODEL`, default `~/.wittgenstein/models/evidence_confidence-1.json`);
+  without it the block reads `available: false`. Unit tests use a synthetic model.
+- 621 unit tests passing; ruff and mypy clean on the new module.
+
+Added later 2026-12-03 (delivery and Jev checks, same module):
+
+- `evidence_confidence.alerts`: "nothing reached the model" (free; `context_ids: []`, or a
+  top passage longer than `token_budget`, marked uncertain) and an opt-in TypeSafe Jev
+  sufficiency check on the delivered passages (`WITTGENSTEIN_EVIDENCE_JEV=on`, level
+  `strict` | `broad`), run only when the band is not `low`. Flag-only.
+- Crowding is now described in the model card only (`card_only_conditions` in the model
+  file): the delivery and Jev checks cover it with fewer alerts.
+- Caller pays for Jev: an `X-TypeSafe-Key` header on `/v1/check`, `/v1/check/batch` and
+  `/v1/audits` runs the check on the caller's key (used for that call, never stored). The
+  server's own key is spent on it only with `WITTGENSTEIN_EVIDENCE_JEV=on`. The hosted demo
+  sets it for now (render.yaml); remove it there to make callers pay. Result reports `billed_to`.
+- 714 tests passing (full suite).

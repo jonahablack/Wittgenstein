@@ -10,6 +10,7 @@
 - POST /live/check                          check an EXTERNAL pipeline's run (docs/integration.md)
 - POST /live/check/batch                    up to MAX_BATCH such checks (e.g. replaying logs)
 - POST /v1/check, /v1/check/batch           the same, under a stable versioned path
+- GET  /v1/blind-spots                      the evidence-confidence model card and its known blind spots
 - POST /v1/audits                           check AND record, for the local "Your pipeline" feed
 - GET  /v1/audits, /v1/audits/{id}          the recorded feed (DELETE /v1/audits clears it)
 
@@ -41,6 +42,7 @@ from wittgenstein.live.embedding import (
     HttpEmbedder,
 )
 from wittgenstein.live.events import LiveEvent
+from wittgenstein.live.evidence_confidence import blind_spots as evidence_blind_spots
 from wittgenstein.live.external import ExternalCheckRequest, GeneratorCallbackError, check_external
 from wittgenstein.live.generate import PROVIDER_CHOICES, available_providers
 from wittgenstein.live.pipelines import DEFAULT_PIPELINE, PRESETS
@@ -255,7 +257,7 @@ def _callback_embedder(url: str, model: str | None, headers: dict[str, str] | No
         return _EMBEDDERS[key]
 
 
-def _check_one(req: ExternalCheckRequest) -> dict[str, Any]:
+def _check_one(req: ExternalCheckRequest, typesafe_key: str | None = None) -> dict[str, Any]:
     corpus = None
     if req.corpus_id is not None:
         rec = _record(req.corpus_id)
@@ -269,7 +271,7 @@ def _check_one(req: ExternalCheckRequest) -> dict[str, Any]:
         except EmbedCallbackError as e:
             raise HTTPException(422 if "localhost" in str(e) else 502, str(e)) from e
     try:
-        return {"api_version": API_VERSION, **check_external(req, corpus, embedder)}
+        return {"api_version": API_VERSION, **check_external(req, corpus, embedder, typesafe_key=typesafe_key)}
     except EmbedCallbackError as e:
         raise HTTPException(502, str(e)) from e
     except GeneratorCallbackError as e:
@@ -278,11 +280,20 @@ def _check_one(req: ExternalCheckRequest) -> dict[str, Any]:
 
 @router.post("/check", dependencies=[Depends(require_api_key)])
 @v1.post("/check", dependencies=[Depends(require_api_key)])
-def check(req: ExternalCheckRequest) -> dict[str, Any]:
+def check(req: ExternalCheckRequest, x_typesafe_key: str | None = Header(default=None)) -> dict[str, Any]:
     """Check an external RAG pipeline's run: send the question, the ranked candidates,
     which went into the prompt, and the answer. See live/external.py and
-    docs/integration.md. `summary.needs_review` is the one field most callers need."""
-    return _check_one(req)
+    docs/integration.md. `summary.needs_review` is the one field most callers need.
+    An X-TypeSafe-Key header runs the optional Jev sufficiency check on the caller's key."""
+    return _check_one(req, x_typesafe_key)
+
+
+@router.get("/blind-spots")
+@v1.get("/blind-spots")
+def blind_spots() -> dict[str, Any]:
+    """What `evidence_confidence` in a check result estimates, what it was evaluated on,
+    and the retrieval patterns under which it is known to miss failures."""
+    return {"api_version": API_VERSION, **evidence_blind_spots()}
 
 
 class AdmissionsCheckRequest(BaseModel):
@@ -323,13 +334,13 @@ class BatchRequest(BaseModel):
 
 @router.post("/check/batch", dependencies=[Depends(require_api_key)])
 @v1.post("/check/batch", dependencies=[Depends(require_api_key)])
-def check_batch(req: BatchRequest) -> dict[str, Any]:
+def check_batch(req: BatchRequest, x_typesafe_key: str | None = Header(default=None)) -> dict[str, Any]:
     """Several checks in one call, in order. One item's failure doesn't fail the batch:
     it comes back as {"error": {"status", "detail"}} in its place."""
     results: list[dict[str, Any]] = []
     for item in req.items:
         try:
-            results.append(_check_one(item))
+            results.append(_check_one(item, x_typesafe_key))
         except HTTPException as e:
             results.append({"error": {"status": e.status_code, "detail": e.detail}})
     return {
@@ -348,10 +359,10 @@ class AuditRequest(ExternalCheckRequest):
 
 
 @v1.post("/audits", dependencies=[Depends(local_or_keyed)])
-def create_audit(req: AuditRequest) -> dict[str, Any]:
+def create_audit(req: AuditRequest, x_typesafe_key: str | None = Header(default=None)) -> dict[str, Any]:
     """Check a run of the caller's pipeline and record it in the local feed (what
     wittgenstein.monitor sends). Returns the same report as /v1/check, plus audit_id."""
-    report = _check_one(req)
+    report = _check_one(req, x_typesafe_key)  # the key is a header: never in the stored body
     body = req.model_dump(exclude={"source", "embed_headers", "generator_headers"}, exclude_none=True)
     item = audit_log().add(body, report, req.source)
     return {"audit_id": item["audit_id"], **report}

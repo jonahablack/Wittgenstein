@@ -47,6 +47,8 @@ from wittgenstein.live.context_checks import check_context
 from wittgenstein.live.corpus import STRUCTURAL, LiveCorpus, Unit, UnitSet
 from wittgenstein.live.coverage import Instruments
 from wittgenstein.live.embedding import DEFAULT_EMBEDDER, Embedder, get_embedder
+from wittgenstein.live.evidence_confidence import delivery_alerts, jev_sufficiency
+from wittgenstein.live.evidence_confidence import estimate as estimate_evidence_confidence
 from wittgenstein.live.flags import FlagCollector
 from wittgenstein.live.gaps import run_gaps
 from wittgenstein.live.generate import ContextPassage
@@ -87,6 +89,7 @@ class ExternalPipeline(BaseModel):
     top_k: int | None = None
     token_budget: int | None = None
     llm: str | None = None
+    reranker: bool | None = Field(default=None, description="Whether a reranker reordered the candidates.")
 
 
 class ExternalCheckRequest(BaseModel):
@@ -196,9 +199,12 @@ def check_external(
     req: ExternalCheckRequest,
     corpus: LiveCorpus | None = None,
     embedder: Embedder | None = None,
+    *,
+    typesafe_key: str | None = None,
 ) -> dict[str, Any]:
     """Run every applicable check on an external pipeline's run. `corpus` and
-    `embedder` widen access (see the module docstring)."""
+    `embedder` widen access (see the module docstring). `typesafe_key` is the caller's own
+    key for the optional Jev sufficiency check; it is used for that call only, never stored."""
     context_ids = req.context_ids if req.context_ids is not None else [c.id for c in req.candidates]
     by_id = {c.id: c for c in req.candidates}
     retriever = (req.pipeline.retriever or "").lower()
@@ -426,6 +432,14 @@ def check_external(
         level += "+generator"
     flags = [f.model_dump(mode="json") for f in out.flags]
     checks = [c.model_dump(mode="json") for c in out.checks]
+    confidence = _evidence_confidence(req, corpus, typesafe_key)
+    summary = summarize(flags, sentences)
+    summary["evidence_confidence"] = (
+        {k: confidence.get(k) for k in ("confidence", "band")}
+        | {"blind_spots": len(confidence["blind_spots"]), "alerts": len(confidence.get("alerts", []))}
+        if confidence.get("available")
+        else ({"alerts": len(confidence["alerts"])} if confidence.get("alerts") else None)
+    )
     return {
         "access": {
             "level": level,
@@ -448,7 +462,8 @@ def check_external(
             {**{k: v for k, v in asdict(e).items() if k != "pull_in_reason"}, "fate": e.fate.value}
             for e in ledger.values()
         ],
-        "summary": summarize(flags, sentences),
+        "summary": summary,
+        "evidence_confidence": confidence,
         "sentences": sentences,
         "counterfactual": probes,
         "unit_to_candidates": unit_to_candidates,
@@ -460,6 +475,76 @@ def check_external(
             "measured_on": "your model" if embedder is not None else "the checker's own model",
         },
     }
+
+
+_DOC_SAMPLE_CHARS = 60_000
+
+
+def _evidence_confidence(
+    req: ExternalCheckRequest, corpus: LiveCorpus | None, typesafe_key: str | None = None
+) -> dict[str, Any]:
+    """Retrieval-only confidence (live/evidence_confidence.py). Informational: it never
+    changes a flag or `needs_review`."""
+    doc_text = None
+    if corpus is not None:
+        top_doc = next((c.document_id for c in req.candidates if c.document_id in corpus.documents), None)
+        if top_doc is None and len(corpus.documents) == 1:
+            top_doc = corpus.doc_ids[0]
+        if top_doc is not None:
+            doc_text = corpus.documents[top_doc][:_DOC_SAMPLE_CHARS]
+    try:
+        result = estimate_evidence_confidence(
+            req.query,
+            [(c.document_id, c.text, c.score) for c in req.candidates],
+            chunking=req.pipeline.chunking,
+            retriever=req.pipeline.retriever,
+            reranker=req.pipeline.reranker,
+            document_text=doc_text,
+        )
+    except Exception as e:  # noqa: BLE001 -- an optional estimate must never break a check
+        result = {"available": False, "reason": f"evidence confidence failed: {type(e).__name__}: {e}"}
+    try:
+        passages, delivered_from = _delivered(req)
+        counter = default_counter()
+        alerts = delivery_alerts(
+            context_ids=req.context_ids,
+            first_candidate_tokens=counter.count(req.candidates[0].text),
+            token_budget=req.pipeline.token_budget,
+        )
+        nothing = any(a.get("certain") for a in alerts)
+        # Jev was evaluated on answers the estimate rates safe; a "low" band already asks for a look.
+        if not nothing and result.get("band") != "low":
+            jev = jev_sufficiency(req.query, passages, api_key=typesafe_key)
+        else:
+            jev = {"ran": False, "reason": "nothing reached the model" if nothing else "already rated low"}
+        if jev.get("alert"):
+            alerts.append(jev["alert"])
+        result["delivered"] = {"passages": len(passages), "from": delivered_from}
+        result["jev_sufficiency"] = jev
+        result["alerts"] = alerts
+    except Exception as e:  # noqa: BLE001
+        result["alerts"] = []
+        result["jev_sufficiency"] = {"ran": False, "reason": f"delivery checks failed: {type(e).__name__}"}
+    return result
+
+
+def _delivered(req: ExternalCheckRequest) -> tuple[list[str], str]:
+    """The passages the model received: context_ids if sent; otherwise the candidates packed
+    whole, in rank order, into the declared token budget; otherwise every candidate."""
+    by_id = {c.id: c for c in req.candidates}
+    if req.context_ids is not None:
+        return [by_id[i].text for i in req.context_ids], "context_ids"
+    budget = req.pipeline.token_budget
+    if budget:
+        counter, out, used = default_counter(), [], 0
+        for c in req.candidates[: req.pipeline.top_k or None]:
+            n = counter.count(c.text)
+            if used + n > budget:
+                break
+            out.append(c.text)
+            used += n
+        return out, "candidates packed whole in rank order into pipeline.token_budget (assumed)"
+    return [c.text for c in req.candidates], "all candidates (no context_ids or token_budget)"
 
 
 class GeneratorCallbackError(RuntimeError):

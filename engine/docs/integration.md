@@ -146,7 +146,8 @@ POST /live/check
   ],
   "context_ids": ["chunk-17"],
   "answer": "Start at 500 mg once daily with the evening meal. [1]",
-  "pipeline": {"retriever": "dense", "embedding_model": "your-model", "top_k": 5, "token_budget": 2000},
+  "pipeline": {"retriever": "dense", "embedding_model": "your-model", "chunking": "recursive 500",
+               "reranker": false, "top_k": 5, "token_budget": 2000},
   "corpus_id": "fda-labels",
   "embed_url": "http://localhost:9000/embed"
 }
@@ -159,7 +160,8 @@ POST /live/check
 - `answer`: optional. The answer is always verified against exactly the context text you
   sent, even when `corpus_id` is set.
 - `pipeline`: optional declarations. Anything omitted is treated as unknown, never
-  assumed.
+  assumed. `chunking` (free text, e.g. a splitter's name) and `reranker` are used only
+  by `evidence_confidence`.
 - `corpus_id`: a document uploaded to this server (`POST /live/corpora`, or the web
   app's "Add document"). Your candidates are matched to its passages by text; any that
   don't match are listed in `unmatched_candidates` and still checked as sent.
@@ -209,6 +211,110 @@ says the search may have missed evidence even when the answer is fine.
 Flags never say an answer is wrong. Each states what was measured or matched, why it
 could matter, what to check, and the exact source span. Flags that correspond to a
 registry failure mechanism carry its id and epistemic status as recorded in the registry.
+
+## Evidence confidence and known blind spots
+
+Each result also carries `evidence_confidence`: an estimate, from 0 to 100, of how likely
+it is that **every passage the question needs was among the top 5 your retriever
+returned**. It covers retrieval only, not the answer, and it is informational: it never
+adds, removes or clears a flag, and never changes `needs_review`.
+
+```json
+"evidence_confidence": {
+  "available": true, "confidence": 71, "band": "medium",
+  "basis": {"extrapolated": true, "estimate_from": "text, question, pipeline and ranked list",
+            "reasons": ["text type read from the retrieved passages, not the whole document"],
+            "calibration": "On pipelines left out of training the estimate still ranked answers well ..."},
+  "inferred": {"text_type": "spoken", "question_type": "who-or-what", "chunker_family": "hierarchical",
+               "passage_words_median": 180, "ranker_family": "hybrid", "reranked": false},
+  "blind_spots": [{"kind": "known_failure_prone_combination",
+                   "what": "spoken text, who-or-what question, hierarchical chunking with hybrid ranking: ...",
+                   "evidence": "In evaluation, N% of such answers rated safe failed ... Checked on held-out documents: ..."}]
+}
+```
+
+How it is computed, and what makes it portable to pipelines it was not fitted on:
+
+- **Text type** (informational, narrative, spoken, instructional) from the register of the
+  document (with `corpus_id`) or of the retrieved passages; below 300 words it is not
+  assigned but averaged over.
+- **Question type** (single fact, connected, who-or-what, list) predicted from the wording,
+  reported with its probabilities.
+- **Pipeline** described by family, not name: chunker family from `pipeline.chunking`
+  (fixed, structural, semantic, LLM-chosen, parent-child), passage size measured from your
+  candidates, ranker family from `pipeline.retriever` (lexical, dense, hybrid), and
+  `pipeline.reranker` (true/false). Anything undeclared is averaged over the families
+  studied, and `basis.reasons` says so.
+- **Signals from your ranked list**: how many documents the top 5 come from, the score gap
+  between ranks 5 and 6, how much of the question's wording the top 5 contain, and how
+  many top passages open or end mid-thought. Scores are scaled within the list, so cosine,
+  BM25, fused and cross-encoder scores are all fine, and distances (lower is better) are
+  detected. Without `score` or `document_id` on the candidates, the estimate uses text,
+  question and pipeline only.
+
+`band` is `low` for the riskiest 20% in evaluation (worth a look), `medium` above the
+median risk, otherwise `high`. When the band is not `low`, `blind_spots` lists the
+patterns under which the estimate is known to miss failures, each with the evaluation
+figures behind it. Only patterns whose measured effect clears a fixed bar (failure rate
+among answers rated safe at least 1.5 times the overall rate, and for combinations of
+text, question and pipeline, confirmed on held-out documents) are reported per answer;
+the rest are listed in the model card.
+
+`basis.calibration` is the same on every result: on pipelines left out of fitting, the
+estimate still ranked answers well, but its average level could be several times off. On
+a pipeline unlike those studied, compare answers with each other rather than reading the
+number as a probability.
+
+### What reached the model, and an optional content check
+
+Two further checks look at the passages the model actually received: the `context_ids`
+you send; without them, the candidates packed whole in rank order into
+`pipeline.token_budget`; without that, every candidate. Both add entries to
+`evidence_confidence.alerts`, and like everything in this block they never change a flag
+or `needs_review`.
+
+- **Nothing reached the model** (`nothing_delivered`, free, always on). `context_ids: []`
+  means the model answered without any retrieved passage (`certain: true`). Without
+  `context_ids`, a top-ranked passage longer than `token_budget` gets the same alert,
+  marked `certain: false`, because it depends on how your pipeline packs passages.
+- **Jev sufficiency check** (`evidence_may_be_missing`, opt-in). TypeSafe's Jev reads the
+  delivered passages and judges whether they contain all, part or none of what the
+  question needs. Unlike the estimate, it reads content, so it catches answers that look
+  safe from the ranked list alone. It runs only when the band is not `low`, and the
+  question and passages are sent to TypeSafe.
+
+  On a shared or hosted server, send your own TypeSafe key with each request. The check
+  then runs on your account. The key is used for that call only and is never stored, not
+  even by `/v1/audits`:
+
+```bash
+curl -X POST "$WITTGENSTEIN_URL/v1/check" \
+  -H "X-TypeSafe-Key: $TYPESAFE_API_KEY" \
+  -H "Content-Type: application/json" -d @run.json
+```
+
+  The same header works on `/v1/check/batch` and `/v1/audits`. A server never spends its
+  own TypeSafe key on this check unless its operator opts in. That holds even when the
+  server has a key for its other checks. To opt in (for example, on your own deployment):
+
+```bash
+export WITTGENSTEIN_EVIDENCE_JEV=on
+export TYPESAFE_API_KEY=...                       # from console.typesafe.ai
+export WITTGENSTEIN_EVIDENCE_JEV_LEVEL=strict     # default; "broad" alerts about twice as often
+```
+
+`evidence_confidence.jev_sufficiency` reports what Jev judged, its probabilities, whether
+it ran and whose key paid (`billed_to`: `caller` or `server`). An outage is reported as
+`ran: false`, never as a pass.
+
+`GET /v1/blind-spots` returns the model card: what was measured, held-out performance
+(including on pipelines left out of fitting), each blind spot's figures, failure-prone
+combinations of text, question and pipeline, and what has not been tested.
+
+The model file is fitted on study data and is not shipped in the public package. Point
+`WITTGENSTEIN_EVIDENCE_MODEL` at it (default `~/.wittgenstein/models/evidence_confidence-1.json`);
+without it the block reads `{"available": false, "reason": "..."}` and everything else is
+unchanged.
 
 ## Python
 

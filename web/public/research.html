@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrieval Failures in LLMs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens copied from Wittgenstein web/src/index.css (dark first, light by preference). */
+:root {
+  --bg: #07090d; --surface: #111620; --surface-2: #161c28;
+  --line: #222a38; --line-soft: #1a2130;
+  --ink: #e8ecf4; --ink-2: #b4bccb; --ink-3: #7c8698; --ink-4: #535c6d;
+  --omit: #fb7185; --ok: #34d399;
+  --viz-1: #3987e5; --viz-1-soft: #86b6ef; --viz-2: #d95926; --link: #6aa8f0;
+  --cell-hi-ink: var(--ink);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f6f7fa; --surface: #ffffff; --surface-2: #f1f3f8;
+    --line: #dde2ec; --line-soft: #e8ecf3;
+    --ink: #0f1420; --ink-2: #3a4356; --ink-3: #657088; --ink-4: #8c95a8;
+    --omit: #d23a52; --ok: #0e9a6a;
+    --viz-1: #2a78d6; --viz-1-soft: #9ec5f4; --viz-2: #eb6834; --link: #1c5cab;
+    --cell-hi-ink: #ffffff;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f6f7fa; --surface: #ffffff; --surface-2: #f1f3f8;
+  --line: #dde2ec; --line-soft: #e8ecf3;
+  --ink: #0f1420; --ink-2: #3a4356; --ink-3: #657088; --ink-4: #8c95a8;
+  --omit: #d23a52; --ok: #0e9a6a; --viz-1: #2a78d6; --viz-1-soft: #9ec5f4; --viz-2: #eb6834; --link: #1c5cab;
+  --cell-hi-ink: #ffffff; color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink-2);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px; line-height: 1.62; -webkit-font-smoothing: antialiased;
+}
+main { max-width: 740px; margin: 0 auto; padding: 56px 16px 96px; }
+a { color: var(--link); text-underline-offset: 2px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1 { color: var(--ink); font-size: clamp(28px, 4.6vw, 38px); line-height: 1.18; letter-spacing: -0.02em; margin: 10px 0 10px; font-weight: 600; }
+.dek { font-size: 17.5px; color: var(--ink-2); margin: 0 0 12px; }
+.date { font-size: 14px; color: var(--ink-3); margin-bottom: 32px; }
+h2 { color: var(--ink); font-size: 22px; letter-spacing: -0.01em; margin: 56px 0 12px; font-weight: 600; scroll-margin-top: 24px; }
+h2 .sn { color: var(--ink-4); font-weight: 500; margin-right: 10px; }
+h3 { color: var(--ink); font-size: 16.5px; margin: 28px 0 8px; font-weight: 600; scroll-margin-top: 24px; }
+p { margin: 0 0 14px; }
+strong { color: var(--ink); font-weight: 600; }
+ol, ul { margin: 0 0 14px; padding-left: 22px; }
+li { margin: 6px 0; }
+.num { font-variant-numeric: tabular-nums; }
+.how { font-size: 14.5px; color: var(--ink-3); border-left: 2px solid var(--line); padding-left: 12px; margin: 0 0 14px; }
+.how p { margin: 0; }
+.how ul, .how ol { margin: 6px 0 0; }
+li > ul { margin: 4px 0 0; }
+
+.question { font-size: 21px; line-height: 1.4; font-weight: 600; color: var(--ink); margin: 26px 0 18px; letter-spacing: -0.01em; }
+.lead-in { margin-bottom: 8px; }
+.box .bh { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; }
+.box p:last-child { margin-bottom: 0; }
+.rq { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.rq li { display: grid; grid-template-columns: 44px 1fr; margin: 0; }
+.rq li b.k { color: var(--viz-1); font-weight: 600; }
+.rq li .t { color: var(--ink); font-weight: 600; display: block; }
+.rq li .d { color: var(--ink-2); font-size: 15px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 6px 0 8px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-3); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+td:first-child { color: var(--ink); font-weight: 500; }
+td.r, th.r { text-align: right; }
+.tcap { font-size: 13.5px; color: var(--ink-3); margin: 0 0 22px; }
+.tcap b { color: var(--ink-2); }
+
+figure { margin: 22px 0 28px; scroll-margin-top: 24px; }
+.panel { padding: 4px 0; }
+figcaption { font-size: 13.5px; color: var(--ink-3); margin-top: 10px; line-height: 1.5; }
+figcaption b { color: var(--ink-2); font-weight: 600; }
+
+/* ---------- Figure 1: animation ---------- */
+.anim { padding: 0; }
+.anim-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
+.steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.steps button, .play {
+  font: inherit; font-size: 12.5px; color: var(--ink-3); background: transparent; border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px 11px; cursor: pointer;
+}
+.steps button[aria-current="true"] { color: var(--ink); border-color: var(--viz-1); background: color-mix(in srgb, var(--viz-1) 14%, transparent); }
+.play { min-width: 64px; }
+.stage { display: grid; padding: 22px 0 10px; min-height: 300px; }
+.scene { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s; }
+.scene.on { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+.anim-cap { margin: 0; padding: 12px 0 4px; border-top: 1px solid var(--line-soft); color: var(--ink); font-size: 14.5px; min-height: 66px; }
+.illus { font-size: 11px; color: var(--ink-4); text-transform: uppercase; letter-spacing: .06em; grid-column: 1 / -1; margin-bottom: 4px; }
+
+.s-cut { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+.doc { padding: 4px 0; }
+.doc .dt { font-size: 11.5px; color: var(--ink-3); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.piece { border: 1.5px dashed transparent; border-radius: 6px; padding: 3px 4px; transition: margin .6s ease .2s, border-color .6s ease .2s; position: relative; }
+.scene.on .piece { margin-bottom: 9px; border-color: var(--ink-4); }
+.piece .pl { position: absolute; right: -2px; top: -9px; font-size: 10.5px; color: var(--ink-3); background: var(--bg); padding: 0 4px; opacity: 0; transition: opacity .4s ease .8s; }
+.scene.on .piece .pl { opacity: 1; }
+.ln { height: 7px; border-radius: 4px; background: var(--ink-4); opacity: .55; margin: 5px 0; }
+.ln.need { background: var(--viz-1); opacity: 1; }
+.need-key { font-size: 13.5px; }
+.sent-mini { padding: 7px 10px; border-left: 3px solid var(--viz-1); background: transparent; border-radius: 0 6px 6px 0; color: var(--ink); margin: 8px 0; font-size: 13.5px; }
+
+.s-rank { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+.qbox { padding: 4px 0; font-size: 14px; color: var(--ink); }
+.qbox .dt { font-size: 11.5px; color: var(--ink-3); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.ranked { display: grid; gap: 5px; }
+.rk { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-3);
+      padding: 5px 8px; border-radius: 6px; background: transparent; border: 0; border-bottom: 1px solid var(--line-soft);
+      opacity: 0; transform: translateX(-10px); transition: opacity .35s ease, transform .35s ease; }
+.scene.on .rk { opacity: 1; transform: none; }
+.rk .n { color: var(--ink-4); font-weight: 600; text-align: right; }
+.rk.mine { border-color: var(--viz-1); color: var(--ink); }
+.rk .mark { font-weight: 700; font-size: 13px; opacity: 0; transition: opacity .3s; }
+.scene.check .rk .mark { opacity: 1; }
+.mark.yes { color: var(--ok); } .mark.no { color: var(--omit); }
+.cutline { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--viz-1); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin: 2px 0; opacity: 0; transition: opacity .4s ease 1.2s; }
+.scene.on .cutline { opacity: 1; }
+.cutline::before, .cutline::after { content: ""; flex: 1; border-top: 1.5px solid var(--viz-1); }
+.verdict { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; color: var(--ink); border: 1px solid var(--omit);
+           background: color-mix(in srgb, var(--omit) 10%, transparent); opacity: 0; transition: opacity .4s ease .3s; }
+.scene.check .verdict { opacity: 1; }
+
+.s-vary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.vcol .vh { font-size: 11.5px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+.chip { display: block; font-size: 13px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; margin-bottom: 6px; transition: all .25s; background: transparent; line-height: 1.35; }
+.chip.on { color: var(--ink); border-color: var(--viz-1); background: color-mix(in srgb, var(--viz-1) 16%, transparent); }
+.chip small { display: block; color: var(--ink-4); font-size: 11.5px; }
+.vout { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 0 0; border-top: 1px solid var(--line-soft); }
+.vout .big { font-size: 30px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; min-width: 70px; }
+.vout span { font-size: 13.5px; color: var(--ink-2); }
+
+.s-watch { display: grid; gap: 10px; }
+.wrow { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr); gap: 12px; align-items: center; }
+.wrow .wl b { color: var(--ink); font-size: 14px; display: block; }
+.wrow .wl small { color: var(--ink-3); font-size: 12px; }
+.wtrack { position: relative; height: 26px; background: var(--surface-2); border-radius: 6px; }
+.wfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: var(--ink-4); transition: width 1s ease; }
+.wfill.best { background: var(--viz-1); }
+.wval { position: absolute; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: var(--ink); padding-left: 8px; opacity: 0; transition: opacity .3s ease .9s; }
+.scene.on .wval { opacity: 1; }
+.wrand { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--ink-3); }
+.wnote { font-size: 12.5px; color: var(--ink-3); }
+
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; align-items: center; padding: 4px 0; }
+.row .lab { font-size: 13.5px; color: var(--ink-2); text-align: right; line-height: 1.35; }
+.track { position: relative; height: 22px; }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dotted var(--line); }
+.grid-line { position: absolute; top: -4px; bottom: -4px; border-left: 1px solid var(--line-soft); }
+.dot { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%);
+       background: var(--viz-1); box-shadow: 0 0 0 2px var(--bg); }
+.dot.dim { background: var(--ink-4); }
+.ci { position: absolute; top: 50%; height: 2px; transform: translateY(-50%); background: var(--ink-4); }
+.val { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12.5px; color: var(--ink-2); padding-left: 10px; white-space: nowrap; }
+.axis { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; margin-top: 6px; }
+.axis .ticks { position: relative; height: 16px; font-size: 11.5px; color: var(--ink-3); }
+.axis .ticks span { position: absolute; transform: translateX(-50%); }
+.row.top .lab { color: var(--ink); font-weight: 600; }
+.randline { position: absolute; top: -6px; bottom: -6px; border-left: 2px dashed var(--ink-3); }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); margin-bottom: 12px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.legend i.sq { border-radius: 2px; }
+
+.heat { display: grid; grid-template-columns: minmax(150px, 1.6fr) repeat(4, minmax(0, 1fr)); gap: 4px; }
+.heat .h { font-size: 12.5px; color: var(--ink-3); text-align: center; padding: 4px 2px; align-self: end; line-height: 1.3; }
+.heat .h small, .heat .rh small { display: block; color: var(--ink-4); font-size: 11px; }
+.heat .rh { font-size: 13.5px; color: var(--ink-2); display: flex; flex-direction: column; justify-content: center; line-height: 1.3; }
+.cell { border-radius: 8px; height: 50px; display: flex; align-items: center; justify-content: center;
+        font-weight: 600; font-size: 15px; color: var(--ink); position: relative; }
+.cell .bg { position: absolute; inset: 0; border-radius: 8px; background: var(--viz-1); }
+.cell span { position: relative; }
+.cell.hi { color: var(--cell-hi-ink); }
+.cell.low { outline: 2px solid var(--omit); outline-offset: -2px; }
+.scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); margin-top: 12px; flex-wrap: wrap; }
+.scale .ramp { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--viz-1) 10%, transparent), var(--viz-1)); }
+.swatch-low { width: 14px; height: 14px; border-radius: 4px; outline: 2px solid var(--omit); outline-offset: -2px; display: inline-block; }
+
+.flip td.win { color: var(--ink); font-weight: 700; }
+.flip td.win::after { content: " ◀ better"; font-weight: 500; font-size: 12px; color: var(--viz-1); }
+
+.case { padding: 18px 0 6px; margin: 0; border-top: 1px solid var(--line-soft); }
+.case .head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 8px; }
+.case .head b { color: var(--ink); font-size: 15px; }
+.case .head span { font-size: 12.5px; color: var(--ink-3); }
+.case .q { color: var(--ink); font-size: 14.5px; margin-bottom: 10px; }
+.sent { padding: 7px 12px; border-left: 3px solid var(--viz-1); background: transparent; border-radius: 0 6px 6px 0; font-size: 14px; color: var(--ink); margin: 6px 0; }
+.sent .l { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+.gap { font-size: 13px; color: var(--ink-3); font-style: italic; padding: 2px 15px; }
+.strip { display: grid; grid-template-columns: repeat(28, 1fr); gap: 3px; margin: 12px 0 6px; max-width: 520px; }
+.strip i { aspect-ratio: 1; border-radius: 2px; background: var(--ink-4); opacity: .45; }
+.strip i.both { background: var(--viz-1); opacity: 1; }
+.strip i.one { background: var(--viz-1-soft); opacity: 1; }
+.strip-note { font-size: 13.5px; color: var(--ink-2); margin: 0 0 4px; }
+.case p.take { margin: 8px 0 0; font-size: 14px; }
+
+.mbars { display: grid; gap: 12px; }
+.mrow { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr); gap: 12px; align-items: center; }
+.mrow .ml { font-size: 13.5px; color: var(--ink); line-height: 1.35; }
+.mrow .ml small { display: block; color: var(--ink-3); font-size: 12px; }
+.mb { position: relative; height: 12px; margin: 3px 0; background: var(--surface-2); border-radius: 4px; }
+.mb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.mb span { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--ink-2); padding-left: 6px; white-space: nowrap; }
+sup.cite { font-size: .68em; line-height: 0; margin-left: 1px; }
+sup.cite a { text-decoration: none; }
+.refs li { margin: 4px 0; scroll-margin-top: 24px; }
+.refs { font-size: 14px; color: var(--ink-3); padding-left: 20px; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 640px) {
+  .mrow { grid-template-columns: 1fr; gap: 4px; }
+  .s-cut, .s-rank { grid-template-columns: 1fr; }
+  .s-vary { grid-template-columns: 1fr 1fr; }
+  .s-vary .vcol:nth-child(3) { grid-column: 1 / -1; }
+  .wrow { grid-template-columns: 1fr; gap: 4px; }
+  .stage { min-height: 560px; }
+  .row, .axis { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .row .lab { text-align: left; }
+  .axis > div:first-child { display: none; }
+  .heat { grid-template-columns: 96px repeat(4, minmax(0, 1fr)); }
+  .heat .h small, .heat .rh small { display: none; }
+  .cell { height: 44px; font-size: 13.5px; }
+  .strip { grid-template-columns: repeat(14, 1fr); }
+  table { font-size: 13.5px; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<div class="kicker"><a href="/" style="color:inherit;text-decoration:none">Wittgenstein</a> · Research</div>
+<h1>Information Retrieval Can Be Hard</h1>
+<p class="dek">How can we increase trust in modern information retrieval systems?</p>
+<div class="date">November 25, 2026</div>
+
+<p>In his Keynote Speech at ICML 2026, titled &ldquo;What will be left for us to work on?&rdquo;, Arvind Narayanan prognosticates the near-term trajectory of artificial intelligence, as it pertains to human work. Particularly, Narayanan is concerned with &ldquo;the factors beyond capability that matter for real-world deployment.&rdquo;<sup class="cite"><a href="#r1">1</a></sup> He points to the capability&ndash;reliability gap, as articulated in Rabanser et al. (2026),<sup class="cite"><a href="#r2">2</a></sup> which illustrates a growing divide between gains in model capability and gains in model reliability. Narayanan argues that, at least in the near term, AI must be thought of as a collaborative technology that humans work closely with, rather than an autonomous one that operates independently.</p>
+
+<p>Yet for collaboration agents to be effective, they must be trustworthy; and to be trustworthy, their limitations must be transparent. An agent that can perform a task with 98% accuracy must still have its work vetted by a human, especially in high-stakes contexts. But high levels of reliability threaten to lull reviewers into accepting outputs they otherwise might have questioned.<sup class="cite"><a href="#r3">3</a></sup> A textbook area that this applies to is information retrieval, and namely retrieval-augmented generation.</p>
+
+<p>Retrieval-augmented generation (RAG) systems answer questions by retrieving passages from a document collection and passing them to a language model. In recent years, RAG systems have come to mediate how users access digital information, both in enterprise and personal-use settings.<sup class="cite"><a href="#r4">4</a>,<a href="#r5">5</a></sup> Production deployments are also shifting toward smaller models: Gartner forecasts that by 2027 organizations will use small, task-specific models at least three times as often as general-purpose LLMs,<sup class="cite"><a href="#r6">6</a></sup> and recent work argues that small models suit most calls in agentic systems.<sup class="cite"><a href="#r7">7</a></sup> Because the knowledge a model can store grows with its parameter count,<sup class="cite"><a href="#r8">8</a></sup> and smaller models answer fewer fact-seeking questions correctly from memory,<sup class="cite"><a href="#r9">9</a></sup> such systems can rely less on knowledge held in their weights, and the quality of an answer depends more on what retrieval supplies. When retrieval omits a sentence the answer depends on, the answer can be incomplete or wrong, and nothing in the output shows that evidence is missing. Users therefore cannot easily tell a well-grounded answer from one built on partial evidence.</p>
+
+<p class="question">Under what conditions can we trust the output of a RAG system?</p>
+
+<p class="lead-in">To date, attempts to address this question have largely judged outputs after the fact, checking the retrieved passages or the generated answer (<a href="#background">§1</a>). Studies of the pipeline itself report average accuracy for each configuration, but do not ask when a given configuration is likely to fail on a given text and question. An answer can be trusted only if the system retrieved the evidence it requires; when that evidence is missing, the answer is at risk of being incomplete or false. To address this, we introduce Wittgenstein: a <em>watcher</em> that runs alongside a RAG system and estimates, for each question, the risk that required evidence was not retrieved. We study three factors a watcher can observe before reading any answer:</p>
+<ul>
+  <li><strong>Text type:</strong> the writing style of the document being searched (informational, narrative, spoken or instructional).</li>
+  <li><strong>Question type:</strong> what the answer requires from the text (one sentence, two linked sentences, a pronoun and the sentence that names its referent, or every item of a list).</li>
+  <li><strong>Pipeline:</strong> how documents are split into chunks and how chunks are ranked against the question.</li>
+</ul>
+<p>We run 355,656 retrievals that cross 4 text types, 4 question types and 56 pipelines, and score each against manually annotated evidence. With these data we carry out four analyses. <a href="#appendix-a">Appendix A</a> explains why we chose these factors and the levels within each.</p>
+<ol>
+  <li><strong>Main effects:</strong> how much each factor affects retrieval success when the other two are controlled for (<a href="#rq1">§3.1</a>).</li>
+  <li><strong>Interactions:</strong> whether the ranking of pipelines changes across text and question types (<a href="#rq2">§3.2</a>).</li>
+  <li><strong>Failure prediction:</strong> how many failures a watcher catches on unseen documents when it uses all three factors, compared with a watcher that uses only the pipeline or only the text and question type (<a href="#rq3">§3.3</a>).</li>
+  <li><strong>Residual failures:</strong> what the failures the best watcher misses have in common (<a href="#misses">§3.4</a>).</li>
+</ol>
+
+<figure id="fig-1">
+  <div class="panel anim" id="anim">
+    <div class="anim-top">
+      <div class="steps" aria-label="Animation steps">
+        <button data-s="0" aria-current="true">1 Cut</button>
+        <button data-s="1">2 Rank</button>
+        <button data-s="2">3 Check</button>
+        <button data-s="3">4 Vary all three</button>
+        <button data-s="4">5 Watch</button>
+      </div>
+      <button class="play" id="play" aria-label="Pause animation">Pause</button>
+    </div>
+    <div class="stage">
+      <div class="scene s-cut on">
+        <div class="doc">
+          <div class="dt">A video blog, split into 4 chunks</div>
+          <div class="piece"><span class="pl">chunk 1</span><div class="ln" style="width:88%"></div><div class="ln need" style="width:62%"></div><div class="ln" style="width:94%"></div></div>
+          <div class="piece"><span class="pl">chunk 2</span><div class="ln need" style="width:80%"></div><div class="ln" style="width:91%"></div><div class="ln" style="width:70%"></div></div>
+          <div class="piece"><span class="pl">chunk 3</span><div class="ln" style="width:85%"></div><div class="ln" style="width:96%"></div><div class="ln" style="width:76%"></div></div>
+          <div class="piece"><span class="pl">chunk 4</span><div class="ln" style="width:92%"></div><div class="ln" style="width:66%"></div><div class="ln" style="width:83%"></div></div>
+        </div>
+        <div class="need-key">
+          <div>The two evidence sentences (blue):</div>
+          <div class="sent-mini">“My face is breaking out so badly.”</div>
+          <div class="sent-mini">“I think it’s hormonal, but anyways, this is just real life …”</div>
+        </div>
+      </div>
+      <div class="scene s-rank">
+        <div class="qbox"><div class="dt">Question</div>“What skin problem is the speaker describing when she says it’s hormonal?”</div>
+        <div>
+          <div class="ranked" id="ranked"></div>
+          <div class="verdict">1 of the 2 evidence sentences was retrieved. The retrieval failed.</div>
+        </div>
+      </div>
+      <div class="scene s-vary">
+        <div class="vcol"><div class="vh">1 · Text type</div><div id="v-text"></div></div>
+        <div class="vcol"><div class="vh">2 · Question type</div><div id="v-q"></div></div>
+        <div class="vcol"><div class="vh">3 · Pipeline <span style="font-weight:400;text-transform:none;letter-spacing:0">(4 of 56 shown)</span></div><div id="v-p"></div></div>
+        <div class="vout"><div class="big num" id="v-out"></div><span id="v-desc"></span></div>
+      </div>
+      <div class="scene s-watch">
+        <div class="illus">Each watcher flags the 20% of retrievals it rates riskiest · recall of all failures, on unseen documents</div>
+        <div class="wrow"><div class="wl"><b>Pipeline only</b><small>self-aware</small></div><div class="wtrack"><div class="wfill" data-w="0.336"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:67%">34%</span></div></div>
+        <div class="wrow"><div class="wl"><b>Text type + question type only</b><small>substrate-aware</small></div><div class="wtrack"><div class="wfill" data-w="0.334"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:67%">33%</span></div></div>
+        <div class="wrow"><div class="wl"><b>All three factors</b><small>self-aware and substrate-aware</small></div><div class="wtrack"><div class="wfill best" data-w="0.413"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:83%">41%</span></div></div>
+        <div class="wnote">Bars span 0–50%. Dashed line: random flagging of 20% of retrievals recalls 20% of failures.</div>
+      </div>
+    </div>
+    <p class="anim-cap" id="anim-cap" aria-live="polite"></p>
+  </div>
+  <figcaption><b>Figure 1.</b> The study in five steps. Steps 1–3 show how one retrieval is scored; the question and its two evidence sentences come from the data, and the ranking is simplified. Steps 4 and 5 show measured results.</figcaption>
+</figure>
+
+
+<h2 id="findings">Findings</h2>
+<ul>
+  <li><strong>Main effects. All three factors affect retrieval; the pipeline affects it most.</strong> Of the deviance explained by our model, the pipeline accounts for 34%, text type for 8% and question type for 6%. Spoken text and pronoun questions (“who-or-what”) have the lowest success rates.</li>
+  <li><strong>Interactions. The best pipeline depends on text type and question type.</strong> Pipeline rankings agree only moderately across the 16 text-type × question-type combinations (mean rank correlation 0.65). For 70 pairs of pipelines, the order reverses between two combinations, with non-overlapping 95% confidence intervals in both.</li>
+  <li><strong>Failure prediction. A watcher that uses all three factors flags the most failures.</strong> When each watcher flags its riskiest 20% of retrievals, the three-factor watcher catches 41% of failures, compared with 34% for the pipeline alone and 33% for text type and question type alone (random flagging: 20%). Text type and question type order retrievals by risk within a pipeline; the pipeline sets each pipeline’s overall failure rate.</li>
+  <li><strong>Residual failures. The remaining failures share four retrieval-level properties.</strong> The three-factor watcher misses 59% of failures. Of these, 98.5% show at least one of four properties: the top 5 chunks are dominated by other documents, an evidence chunk is ranked 6th–10th, the question shares few words with the evidence, or chunking splits the evidence. These properties vary between individual questions and documents, not between categories, so detecting them requires signals computed from each retrieval.</li>
+</ul>
+
+<h2 id="background"><span class="sn">1</span>Background</h2>
+<p><strong>Retrieval-augmented generation.</strong> RAG conditions a language model on passages retrieved from an external collection.<sup class="cite"><a href="#r10">10</a></sup> Current systems span a range of designs:<sup class="cite"><a href="#r11">11</a>,<a href="#r12">12</a></sup></p>
+<ul>
+  <li><strong>Single-round:</strong> documents are split into chunks, chunks are ranked against the question, and the top <em>k</em> are passed to the model once.</li>
+  <li><strong>Iterative and agent-based:</strong> the system reformulates the query, decides when to retrieve again, or retrieves over several rounds.</li>
+</ul>
+<p>Single-round retrieval with a fixed <em>k</em> remains the standard reference design.<sup class="cite"><a href="#r12">12</a>,<a href="#r13">13</a></sup> Models also combine retrieved text with knowledge stored in their parameters, and the two can conflict.<sup class="cite"><a href="#r14">14</a></sup></p>
+<p>We study the single-round design. Iterative and agent-based systems repeat this retrieval step in each round, so its failure modes can recur inside them. In every round, the retrieved chunks are the only access the model has to the collection. If an evidence sentence is not retrieved, the model must retrieve again, rely on parametric knowledge, or answer without that evidence.</p>
+<p><strong>Retrieval failures.</strong> Failure taxonomies locate RAG errors at every stage of the pipeline.<sup class="cite"><a href="#r15">15</a>,<a href="#r16">16</a></sup> The failure we measure, evidence that is ranked too low or excluded from the context, was among the first identified.<sup class="cite"><a href="#r16">16</a></sup> Failures caused by chunking remain among the least studied,<sup class="cite"><a href="#r15">15</a></sup> and recent large-scale comparisons find that complex chunking methods do not consistently outperform simple ones.<sup class="cite"><a href="#r17">17</a>,<a href="#r18">18</a></sup></p>
+<p><strong>Failure prediction.</strong> Existing predictors use the retrieved results<sup class="cite"><a href="#r19">19</a></sup> or the generated answer.<sup class="cite"><a href="#r20">20</a></sup> The watchers we evaluate use only the text type, the question type and the pipeline, which are known before retrieval runs.</p>
+<p><strong>Self-aware and substrate-aware watchers.</strong> We distinguish watchers by what they observe:</p>
+<ul>
+  <li>A <em>self-aware</em> watcher observes the system’s own pipeline: the chunking method and the ranking method.</li>
+  <li>A <em>substrate-aware</em> watcher observes what is searched and asked: the text type and the question type.</li>
+</ul>
+<p>Section 3.3 compares the two kinds and their combination.</p>
+<p><strong>Related work.</strong> The closest recent study, RAGRouter-Bench,<sup class="cite"><a href="#r21">21</a></sup> compares four complete RAG designs (standard, graph-based, hybrid and iterative) on four collections (Wikipedia, literature, legal and medical) and three question types, with the goal of selecting a design for each collection. Table 1 summarises the differences.</p>
+<table>
+  <tr><th></th><th>RAGRouter-Bench</th><th>This study</th></tr>
+  <tr><td>Goal</td><td>Choose a RAG design for a collection</td><td>Tell a watcher when an answer from a given design is at risk</td></tr>
+  <tr><td>What is scored</td><td>The final answer, rated by automatic metrics and an AI judge</td><td>The retrieval step, checked against manually annotated evidence sentences</td></tr>
+  <tr><td>How texts are described</td><td>Each whole collection, measured through an embedding model and a constructed graph</td><td>Each document, by writing style measured from the text alone</td></tr>
+  <tr><td>What is varied</td><td>The complete RAG design</td><td>Text type, question type, and the components of one standard design</td></tr>
+</table>
+<p class="tcap" id="t1"><b>Table 1.</b> RAGRouter-Bench compared with this study.</p>
+<p>Each difference follows from the watcher setting:</p>
+<ul>
+  <li>A watcher must determine whether <em>retrieval</em> omitted evidence, so we score retrieval directly. Scoring final answers would conflate retrieval errors with generation errors.</li>
+  <li>A watcher must describe a text identically regardless of the pipeline it monitors, so we characterise texts by writing style, which is independent of any retrieval component.</li>
+  <li>A watcher monitors one deployed system, so we vary components within a single standard design rather than comparing designs.</li>
+</ul>
+
+<h2 id="schema"><span class="sn">2</span>Experimental design</h2>
+<p>Each retrieval is one combination of text type, question type and pipeline (Table 2). All other settings are fixed: each pipeline passes its top <em>k</em> = 5 chunks to the model, within a 1,000-token budget (about 750 words).</p>
+<table>
+  <tr><th>Factor</th><th>Defined by</th><th>Values</th></tr>
+  <tr><td>Text type</td><td>Writing style of each document</td><td>4: informational, narrative, spoken, instructional</td></tr>
+  <tr><td>Question type</td><td>What the answer needs from the text</td><td>4: single fact, connected, who-or-what, list</td></tr>
+  <tr><td>Pipeline</td><td>Chunking method × ranking method</td><td>56 pipelines</td></tr>
+</table>
+<p class="tcap" id="t2"><b>Table 2.</b> The three factors: 4 × 4 × 56 = 896 combinations.</p>
+
+<h3 id="s21">2.1 Text types</h3>
+<p>We use 283 English documents (mean length about 1,000 words) from the GUM and GENTLE corpora.<sup class="cite"><a href="#r22">22</a>,<a href="#r23">23</a></sup> Both corpora carry manual annotations of discourse relations (which sentence elaborates, explains or follows from which) and coreference (which expression each pronoun refers to). We use these annotations to identify the <em>evidence sentences</em> each question requires. We assign text types by writing style rather than topic: for each document we count linguistic features such as pronouns, questions, contractions, mean word length and past-tense verbs, and cluster documents on these counts. <a href="#appendix-a2">Appendix A.2</a> explains why we use writing style.<sup class="cite"><a href="#r24">24</a></sup></p>
+<table>
+  <tr><th>Text type</th><th class="r">Documents</th><th>Typical sources</th></tr>
+  <tr><td>Informational</td><td class="r num">123</td><td>academic writing, essays, speeches, travel guides</td></tr>
+  <tr><td>Narrative</td><td class="r num">73</td><td>biographies, news stories, fiction</td></tr>
+  <tr><td>Spoken</td><td class="r num">63</td><td>conversations, interviews, podcasts, video blogs</td></tr>
+  <tr><td>Instructional</td><td class="r num">24</td><td>how-to guides</td></tr>
+</table>
+<p class="tcap" id="t3"><b>Table 3.</b> Text types, with the number of documents and their typical sources.</p>
+
+<h3 id="s22">2.2 Question types</h3>
+<p>We define four question types by what the answer requires from the text (Table 4). Claude Haiku generated each question from its evidence sentences. We retained a question only if a second model could answer it from the evidence sentences and could not answer it when any single evidence sentence was removed; 6,463 of 7,620 questions (85%) passed this filter. <a href="#appendix-a1">Appendix A.1</a> relates the four types to existing benchmark taxonomies.</p>
+<table>
+  <tr><th>Question type</th><th>The answer requires</th><th>Example</th></tr>
+  <tr><td>Single fact</td><td>one sentence</td><td>“Why did senators swear an oath in the impeachment trial of Donald Trump in January 2021?”</td></tr>
+  <tr><td>Connected</td><td>two linked sentences, such as a claim and its reason</td><td>“In a guide to beating procrastination, when should a big task be split up?”</td></tr>
+  <tr><td>Who-or-what</td><td>a sentence that says “it” or “they”, and the earlier sentence that names who or what that is</td><td>“What skin problem is the speaker describing when she says it’s hormonal?”</td></tr>
+  <tr><td>List</td><td>every item of a list</td><td>“What does a writer’s packet contain when applying to write for a comedy show?”</td></tr>
+</table>
+<p class="tcap" id="t4"><b>Table 4.</b> Question types, with one example of each from the data.</p>
+
+<h3 id="s23">2.3 Pipelines</h3>
+<p>A pipeline pairs one chunking method with one ranking method (<a href="#appendix-a3">Appendix A.3</a> gives the reason for each). We test:</p>
+<ul>
+  <li><strong>9 chunking methods</strong>, including fixed windows of 100 and 250 tokens (about 75 and 190 words), 250-token chunks that end at sentence or paragraph boundaries, splits at section headings, splits where the embedding similarity of adjacent sentences drops, and splits chosen by a language model.</li>
+  <li><strong>6 ranking methods:</strong>
+    <ul>
+      <li><strong>BM25</strong>, which scores shared terms;</li>
+      <li><strong>dense retrieval</strong>, which compares embeddings of question and chunk so that different wording can match (two embedding models, BGE and MiniLM);</li>
+      <li><strong>hybrid</strong> retrieval, which combines BM25 and dense scores;</li>
+      <li>dense and hybrid retrieval each followed by a <strong>reranker</strong>, a second model that rescores the top candidates.</li>
+    </ul>
+  </li>
+</ul>
+<p>This yields 54 pipelines. Two more test late chunking, in which the whole document is encoded before it is split into chunk embeddings, and a matched control that encodes each chunk separately (both with the Nomic embedding model), for 56 in total. Each question is run against the chunks of all 283 documents together.</p>
+
+<h3>2.4 Outcome</h3>
+<p>A retrieval <strong>succeeds</strong> if every evidence sentence appears in the top 5 chunks within the token budget, and <strong>fails</strong> otherwise. We ran 355,656 retrievals (6,351 questions × 56 pipelines, excluding a separate set of 112 comparison questions); 13.3% failed.</p>
+
+<h2 id="results"><span class="sn">3</span>Results</h2>
+
+<h3 id="rq1">3.1 All three factors affect retrieval; the pipeline affects it most</h3>
+<div class="how"><p>Method: a penalised logistic regression predicts retrieval success from:</p>
+<ul>
+  <li>text type;</li>
+  <li>question type;</li>
+  <li>chunking method, ranking method and their interaction (together, the pipeline);</li>
+  <li>two controls: the word overlap between question and evidence sentences, and document length.</li>
+</ul>
+<p>A factor’s share is the increase in deviance when that factor is dropped, divided by the deviance the full model explains.</p></div>
+<p>Each factor contributes independently of the other two:</p>
+<ul>
+  <li><strong>pipeline:</strong> 34% (chunking 26%, ranking 7%, chunking × ranking 1%);</li>
+  <li><strong>text type:</strong> 8%;</li>
+  <li><strong>question type:</strong> 6%;</li>
+  <li>controls: question–evidence word overlap 16%, document length 6%.</li>
+</ul>
+<p>Figure 2 shows success by text type and question type, averaged over the 56 pipelines. Spoken text has the lowest success rate for every question type, and who-or-what questions have the lowest success rate for every text type.</p>
+<figure id="fig-2">
+  <div class="panel">
+    <div class="heat" id="heat"></div>
+    <div class="scale"><span>lower</span><div class="ramp"></div><span>higher</span><span style="margin-left:12px;display:inline-flex;align-items:center;gap:6px"><span class="swatch-low"></span>below 75%</span></div>
+  </div>
+  <figcaption><b>Figure 2.</b> Retrieval success rate (all evidence sentences in the top 5 chunks), by question type (rows) and text type (columns), averaged over the 56 pipelines.</figcaption>
+</figure>
+<p>Figure 3 shows success by chunking method, averaged over text types, question types and ranking methods. 250-token chunks that end at sentence or paragraph boundaries perform best, and splits at embedding-similarity drops perform worst, consistent with recent comparisons.<sup class="cite"><a href="#r17">17</a>,<a href="#r18">18</a></sup> This main effect is expected; for a watcher, the relevant question is whether it holds across text and question types (<a href="#rq2">§3.2</a>).</p>
+<figure id="fig-3">
+  <div class="panel"><div id="methods"></div></div>
+  <figcaption><b>Figure 3.</b> Retrieval success rate by chunking method, averaged over text types, question types and ranking methods.</figcaption>
+</figure>
+
+<h3 id="rq2">3.2 The best pipeline depends on text type and question type</h3>
+<p class="how">Method: for each of the 16 text-type × question-type combinations, we rank the 56 pipelines by success rate and compute the Spearman correlation between the rankings of every pair of combinations. We also count <em>reversals</em>: pairs of pipelines where one is better in one combination and worse in another, with non-overlapping 95% confidence intervals in both.</p>
+<p>Pipeline rankings agree only moderately across combinations (mean Spearman correlation 0.65; minimum near 0). We find 70 reversals. Table 5 shows one.</p>
+<table class="flip num">
+  <tr><th>Text type, question type</th><th>Pipeline A<br><span style="font-weight:400;text-transform:none;letter-spacing:0">100-token chunks, hybrid + reranker</span></th><th>Pipeline B<br><span style="font-weight:400;text-transform:none;letter-spacing:0">LLM-chosen splits, BM25</span></th></tr>
+  <tr><td>Spoken, single fact</td><td class="win">92%</td><td>71%</td></tr>
+  <tr><td>Informational, who-or-what</td><td>64%</td><td class="win">80%</td></tr>
+</table>
+<p class="tcap" id="t5"><b>Table 5.</b> Retrieval success rate for two pipelines. Each pipeline is better in one row and worse in the other, with non-overlapping 95% confidence intervals.</p>
+<p>The worst pipeline also varies by combination:</p>
+<ul>
+  <li><strong>Informational and narrative text, single-fact and connected questions:</strong> similarity-drop splits with MiniLM dense retrieval.</li>
+  <li><strong>Informational and narrative text, list and who-or-what questions:</strong> 100-token chunks with BM25.</li>
+  <li><strong>Spoken text, three of four question types:</strong> LLM-chosen splits with MiniLM dense retrieval.</li>
+</ul>
+<p>In the §3.1 model, these interactions are small relative to the main effects: chunking × question type accounts for 5% of explained deviance and chunking × text type for 3%.</p>
+
+<h3 id="rq3">3.3 Observing all three factors improves failure detection</h3>
+<div class="how"><p>Method:</p>
+<ul>
+  <li>Each watcher is a logistic regression on a different subset of the three factors (eight subsets in total; <a href="#appendix-b">Appendix B</a>).</li>
+  <li>We train on four-fifths of the documents and test on the remaining fifth, rotating over five folds, so every prediction is for a document the watcher has not seen.</li>
+  <li>Each watcher flags the 20% of retrievals it rates riskiest. <em>Recall@20%</em> is the share of all failures among the flagged retrievals.</li>
+</ul></div>
+<figure id="fig-4">
+  <div class="panel"><div id="watchers"></div></div>
+  <figcaption><b>Figure 4.</b> Recall@20%: share of all failures among the 20% of retrievals each watcher rates riskiest, on unseen documents. Lines show 95% confidence intervals. Dashed line: random flagging (20%).</figcaption>
+</figure>
+<p>Recall@20% by watcher:</p>
+<ul>
+  <li>all three factors: <strong>41%</strong>;</li>
+  <li>pipeline only (self-aware): 34%;</li>
+  <li>text type and question type only (substrate-aware): 33%.</li>
+</ul>
+<p>The three-factor watcher outperforms the pipeline-only watcher by 7.7 points (95% CI 5.4–9.7) and the substrate-aware watcher by 7.8 points (5.8–9.8). Among the retrievals it flags, 27% failed, about twice the base rate of 13.3%. Including the pairwise interactions from §3.2 adds about 1 point.</p>
+<p><strong>The two kinds of information are complementary.</strong></p>
+<ul>
+  <li><em>Ordering within a pipeline.</em> Within a single pipeline, text type and question type rank retrievals by risk as well as the three-factor watcher does (median AUC 0.647 vs 0.646).</li>
+  <li><em>Level across pipelines.</em> Failure rates range from 5% for the best pipeline to 29% for the worst. A watcher without the pipeline misestimates each pipeline’s failure rate by 5.0 points on average; the three-factor watcher is off by less than 0.1 points.</li>
+</ul>
+<p>Text type and question type therefore determine <em>which</em> retrievals to check; the pipeline determines <em>how many</em> are likely to fail.</p>
+<p><strong>Categories alone leave most failures undetected.</strong> The three-factor watcher reaches an AUC of 0.70: it ranks a randomly chosen failure above a randomly chosen success 70% of the time (chance: 50%). The factors give a baseline risk estimate, but most of the variation between failures and successes lies within categories.</p>
+
+<h3 id="misses">3.4 Failures the watcher missed share four retrieval-level properties</h3>
+<p class="how">Method: at the 20% flag rate, the three-factor watcher misses 59% of failures. We compare these missed failures with the retrievals it rated low-risk that succeeded. Using the annotated evidence sentences, we test each retrieval for the four properties defined below.</p>
+<p>No single property is present in every missed failure, but 98.5% show at least one (Figure 5):</p>
+<ul>
+  <li><strong>Crowding</strong> (66% of missed failures vs 32% of low-risk successes): 3 or more of the top 5 chunks come from other documents.</li>
+  <li><strong>Near miss</strong> (56%): a chunk containing evidence is ranked 6th–10th, just below the cut-off.</li>
+  <li><strong>Low overlap</strong> (41% vs 23%): question–evidence word overlap is in the bottom quartile of all retrievals.</li>
+  <li><strong>Split evidence</strong> (17% vs 4%): no single chunk of the document contains all evidence sentences.</li>
+</ul>
+<figure id="fig-5">
+  <div class="panel">
+    <div class="legend"><span><i class="sq" style="background:var(--viz-1)"></i>Missed failures</span><span><i class="sq" style="background:var(--ink-4)"></i>Low-risk successes</span></div>
+    <div id="misses-chart"></div>
+  </div>
+  <figcaption><b>Figure 5.</b> Share of retrievals with each property. A near miss is defined only for failures, so it has no comparison bar.</figcaption>
+</figure>
+<p>The most frequent combination, in 15% of missed failures, is crowding with a near miss: chunks from other documents push the evidence chunk just below rank 5. Missed failures are also concentrated: half come from 9.8% of questions (622 of 6,351), and 31% come from questions that fail in at least half of the 56 pipelines.</p>
+<p><strong>The properties vary within categories.</strong> Each property depends on the individual question, the individual document and the rest of the collection. Two retrievals with identical text type, question type and pipeline can differ in how many other documents use similar vocabulary; near-duplicate documents are a known source of retrieval errors.<sup class="cite"><a href="#r25">25</a></sup> Among low-risk retrievals, a model using these properties reaches an AUC of 0.81 on unseen documents. However, the properties are computed from the annotated evidence, which a deployed watcher does not have.</p>
+<p><strong>Observable proxies.</strong> Each property has a counterpart that can be computed without the evidence annotations:</p>
+<ul>
+  <li><strong>Crowding and near misses:</strong> the number of distinct source documents among the top 5 chunks, and the score margin between ranks 5 and 6.</li>
+  <li><strong>Low overlap:</strong> word overlap between the question and the retrieved chunks.</li>
+  <li><strong>Split evidence:</strong> whether a retrieved chunk contains a pronoun whose antecedent lies outside it.</li>
+</ul>
+<p>Evaluating these per-retrieval signals is our next step.</p>
+
+<h2 id="cases"><span class="sn">4</span>Case studies</h2>
+<p>Each question below was run through all 56 pipelines. Each square is one pipeline.</p>
+<div class="legend"><span><i class="sq" style="background:var(--viz-1)"></i>both evidence sentences retrieved</span><span><i class="sq" style="background:var(--viz-1-soft)"></i>one of two retrieved</span><span><i class="sq" style="background:var(--ink-4);opacity:.45"></i>neither retrieved</span></div>
+<div class="case">
+  <div class="head"><b>Success: both parts of the evidence are in one sentence</b><span>Narrative text (biography) · connected question</span></div>
+  <div class="q">“Why did the Bernoulli family leave Antwerp, the city they originally came from?”</div>
+  <div class="sent"><span class="l">Evidence: claim and reason</span>… but emigrated to escape the Spanish persecution of the Huguenots.</div>
+  <div class="strip" data-both="56" data-one="0"></div>
+  <p class="strip-note num">All 56 pipelines retrieved the evidence.</p>
+</div>
+<div class="case">
+  <div class="head"><b>Failure: the evidence sentences are 478 words apart</b><span>Spoken text (podcast) · who-or-what question</span></div>
+  <div class="q">“What objection is raised about companies building AI language models by harvesting information they don’t own and then charging people to access it?”</div>
+  <div class="sent"><span class="l">Evidence: the sentence that names the objection</span>There’s what you might call the free software complaint, where every LLM is built by inhaling a shedload of information and then renting out access to it.</div>
+  <div class="gap">… 478 words later …</div>
+  <div class="sent"><span class="l">Evidence: the sentence that refers back to it (“that one”)</span>Are we covered on that one or have you got lots more thoughts about the source of training material for the LLMs?</div>
+  <div class="strip" data-both="1" data-one="47"></div>
+  <p class="strip-note num">1 pipeline retrieved both sentences; 47 retrieved one.</p>
+  <p class="take">97% of retrieved chunks came from the correct podcast, but no chunk contained both sentences (split evidence).</p>
+</div>
+<div class="case">
+  <div class="head"><b>Failure: chunks from other documents fill the top 5</b><span>Spoken text (video blog) · who-or-what question</span></div>
+  <div class="q">“What skin problem is the speaker describing when she says it’s hormonal?”</div>
+  <div class="sent"><span class="l">Evidence: the sentence that names the problem</span>My face is breaking out so badly.</div>
+  <div class="gap">… 48 words later …</div>
+  <div class="sent"><span class="l">Evidence: the sentence containing “it”</span>I think it’s hormonal, but anyways, this is just real life and I’ve really been struggling with my appearance lately.</div>
+  <div class="strip" data-both="14" data-one="15"></div>
+  <p class="strip-note num">14 pipelines retrieved both sentences, 15 retrieved one and 27 retrieved neither.</p>
+  <p class="take">The sentences are 48 words apart, but 73% of retrieved chunks came from other documents (crowding).</p>
+</div>
+
+<h2 id="checks"><span class="sn">5</span>Robustness checks</h2>
+<p>None of the following checks changes the conclusions of §3.1 or §3.2. Sections 3.3 and 3.4 were evaluated on the main data only.</p>
+<ol>
+  <li><strong>Does seeing the evidence make generated questions easier?</strong> No. 1,000 additional questions generated with the evidence sentence hidden succeeded at the same rate (85.5%) as matched questions generated with it visible (84.8%).</li>
+  <li><strong>Does the answerability filter retain only easy questions?</strong> No. Under template wording, questions that passed the filter were slightly harder to retrieve for than questions that failed it.</li>
+  <li><strong>Does question wording matter?</strong> Yes. Rewriting every question as a template that quotes the evidence (“What does the text say about ‘…’?”) lowered success from 87% to 58%, mostly for dense retrieval. All reported results use natural wording.</li>
+  <li><strong>Do question types overlap?</strong> About 1 in 6 single-fact, connected and list questions target a sentence containing a pronoun whose antecedent lies elsewhere. Their success rate matches the others, and excluding them changes no result.</li>
+  <li><strong>Does style vary within a document?</strong> Reassigning each question the text type of the 400 words around its evidence, instead of the whole document, leaves spoken text the hardest type in 164 of 171 comparisons.</li>
+  <li><strong>Does the rest of the collection matter?</strong> Restricting retrieval to documents of the same genre (14–26 instead of 283) raised success from 87% to 90%; spoken text and who-or-what questions remained the hardest.</li>
+</ol>
+
+<h2 id="limits"><span class="sn">6</span>Limitations</h2>
+<ul>
+  <li>We test single-round retrieval. Iterative and agent-based systems may recover evidence missed in the first round.</li>
+  <li>The watchers in §3.3 were evaluated offline on logged retrievals, not in a deployed system, and use only the three factors.</li>
+  <li>All questions were generated by a language model. The next stage uses human-written questions from public question-answering datasets.</li>
+  <li>We score retrieval, not the generated answer.</li>
+  <li><em>k</em> (5) and the token budget (1,000) were fixed. In a diagnostic run, raising <em>k</em> to 10 increased success from 86.5% to 87.2%, and doubling the budget increased it to 90.9%. In 36% of failures the evidence was among the top 5 chunks but did not fit the budget (<a href="#future">§7</a>).</li>
+  <li>The documents are short and in English, and some cells are small (for example, 34 who-or-what questions on instructional text).</li>
+</ul>
+
+
+<h2 id="future"><span class="sn">7</span>Future work</h2>
+<p>The watcher in <a href="#rq3">§3.3</a> sees only the three factors and misses 59% of failures (<a href="#misses">§3.4</a>). The four properties those misses share are computed from the annotated evidence, which a deployed system does not have. We have begun building their observable counterparts into Wittgenstein as a per-answer confidence estimate that also reports where it is known to be unreliable. The figures below are preliminary: they come from the same documents and questions as this study, and the estimate has not yet been tested in a deployed system.</p>
+
+<p><strong>Per-answer confidence.</strong> For each answer, Wittgenstein estimates the chance that all the evidence was retrieved. The estimate combines the text type, the question type predicted from the question&rsquo;s wording, a description of the pipeline, and four signals from the ranked list, one for each property:</p>
+<ul>
+  <li><em>Crowding:</em> the share of the top 5 chunks that come from the same document as the first.</li>
+  <li><em>Near miss:</em> how close in score the chunks on either side of the cut-off are.</li>
+  <li><em>Low overlap:</em> how much of the question&rsquo;s wording the top 5 chunks contain.</li>
+  <li><em>Split evidence:</em> how many of the top chunks start or end mid-sentence.</li>
+</ul>
+<p>None of the signals needs evidence annotations, but they track their properties unevenly: crowding almost exactly (AUC 0.95), low overlap moderately (0.73), near misses and split evidence weakly (0.63 and 0.65). The pipeline is described by type rather than by name: the chunker&rsquo;s family (fixed-size, structural, semantic, LLM-chosen or parent&ndash;child), the measured chunk size, the ranker&rsquo;s family (lexical, dense or hybrid), and whether results are reranked. This lets the estimate apply to pipelines outside the study.</p>
+<p>On unseen documents, the estimate catches 58% of failures at the 20% flag rate, against 41% for the three-factor watcher (difference 16 points, 95% CI 14&ndash;19), and its AUC rises from 0.70 to 0.81. The share of failures missed falls from 59% to 42%. Unlike the three factors, it also orders retrievals within a single pipeline (median AUC 0.82 vs 0.65).</p>
+
+<p><strong>Known blind spots.</strong> The estimate still misses failures among the answers it rates safe: 98% of these show at least one of the four properties, most often a near miss (69%), the property its signals track least well. Wittgenstein therefore reports, with each answer, whether the answer falls where the estimate is known to be unreliable. A pattern is reported only if answers rated safe that show it failed at least 1.5 times as often as answers rated safe overall. No single ranked-list signal clears this bar except crowding, narrowly: answers rated safe with crowded top results failed 11% of the time, against 7% for all answers rated safe, and 52% of the failures the estimate missed were crowded, but so were 34% of the answers rated safe that succeeded. Attached to every crowded answer, it would alert on more than a quarter of all answers, so it is described in the model card instead; the checks below cover the same failures with fewer alerts. 68 combinations of text type, question type, chunker family and ranker family also clear it; 34 of them involve parent&ndash;child chunking and 19 semantic chunking. On held-out documents, these combinations held 14&ndash;16% of the answers rated safe but 23&ndash;31% of the failures the estimate missed: answers rated safe failed 11&ndash;16% of the time inside them and 5&ndash;7% elsewhere. When an answer falls into one, Wittgenstein says so, so that a reviewer knows to check it even though the estimate rates it safe.</p>
+
+<p><strong>What reached the model.</strong> Half of the failures the estimate missed were not retrieval failures: the evidence was among the top 5 chunks, but the 1,000-token budget, filled with whole chunks in rank order, cut it before it reached the model. The estimate catches some of these through chunk size and chunker family, but it never reads the passages. In the most extreme case, the top-ranked chunk alone is longer than the budget and the model receives nothing. Every such search failed; they make up 1.5% of the answers rated safe but 21% of the failures the estimate missed, and a system can detect them for free. For the rest, Wittgenstein can optionally ask TypeSafe's Jev, a hosted classifier, whether the passages the model received contain all, part or none of what the question needs. Unlike the estimate, Jev reads the content, and the two agree only weakly (correlation 0.37). On 1,178 searches the estimate rated safe (600 failures), alerting on the 5% of these answers that Jev doubted most, or that received nothing, caught 57% of the failures the estimate missed (95% CI 52&ndash;61), and 84% of the alerts were failures; alerting on 10% caught 69% (64&ndash;73). Together with the estimate's own flags, about 82% of failures would receive an alert while about a quarter of all answers do. Jev costs about $0.05 per 1,000 answers here, and the passages are sent to TypeSafe, so the check is off unless the user turns it on.</p>
+
+<p><strong>Open questions.</strong></p>
+<ul>
+  <li><em>Unstudied pipelines.</em> When one chunker, or one ranker family, was left out of fitting, the estimate still ranked its answers well (AUC 0.64&ndash;0.87), but its average level was off by up to 6.6 times. On a pipeline unlike those studied it should be read as a ranking, not a probability, unless it is recalibrated on that pipeline&rsquo;s own labelled questions.</li>
+  <li><em>Question types.</em> Predicted from wording alone, question type is correct 66% of the time (majority class: 40%); most errors confuse single-fact and connected questions.</li>
+  <li><em>Deployment.</em> The next step is to test the estimate and its blind spots in deployed systems, on human-written questions and on longer documents.</li>
+</ul>
+
+
+<h2 id="refs"><span class="sn">8</span>References</h2>
+<ol class="refs">
+  <li id="r1">Narayanan, A. (2026). What will be left for us to work on? Keynote, ICML 2026. <a href="https://www.normaltech.ai/p/what-will-be-left-for-us-to-work">normaltech.ai</a>.</li>
+  <li id="r2">Rabanser, S., Kapoor, S., Kirgis, P., Liu, K., Utpala, S. &amp; Narayanan, A. (2026). Towards a science of AI agent reliability. <em>ICML 2026.</em> <a href="https://arxiv.org/abs/2602.16666">arXiv:2602.16666</a>.</li>
+  <li id="r3">Romeo, G. &amp; Conti, D. (2025). Exploring automation bias in human&ndash;AI collaboration: A review and implications for explainable AI. <em>AI &amp; Society.</em> <a href="https://doi.org/10.1007/s00146-025-02422-7">doi:10.1007/s00146-025-02422-7</a>.</li>
+  <li id="r4">Pichai, S. (2025). Alphabet Q2 2025 earnings: CEO remarks (AI Overviews: over 2 billion monthly users). <a href="https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q2-2025/">blog.google</a>.</li>
+  <li id="r5">Microsoft (2025). Catch up on meetings with Microsoft 365 Copilot in Teams. <a href="https://support.microsoft.com/en-US/teams/copilot/catch-up-on-meetings-with-microsoft-365-copilot-in-teams">Microsoft Support</a>.</li>
+  <li id="r6">Gartner (2025). Gartner predicts by 2027, organizations will use small, task-specific AI models three times more than general-purpose large language models. Press release, 9 April 2025. <a href="https://www.gartner.com/en/newsroom/press-releases/2025-04-09-gartner-predicts-by-2027-organizations-will-use-small-task-specific-ai-models-three-times-more-than-general-purpose-large-language-models">gartner.com</a>.</li>
+  <li id="r7">Belcak, P. et al. (2025). Small language models are the future of agentic AI. <a href="https://arxiv.org/abs/2506.02153">arXiv:2506.02153</a>.</li>
+  <li id="r8">Allen-Zhu, Z. &amp; Li, Y. (2025). Physics of language models: Part 3.3, knowledge capacity scaling laws. <em>ICLR 2025.</em> <a href="https://arxiv.org/abs/2404.05405">arXiv:2404.05405</a>.</li>
+  <li id="r9">Wei, J. et al. (2024). Measuring short-form factuality in large language models. <a href="https://arxiv.org/abs/2411.04368">arXiv:2411.04368</a>.</li>
+  <li id="r10">Lewis, P. et al. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. <em>NeurIPS.</em></li>
+  <li id="r11">Tang, C. et al. (2026). Retrieval-augmented generation in the agentic era: Tradition, present, and prospect. <a href="https://arxiv.org/abs/2611.30181">arXiv:2611.30181</a>.</li>
+  <li id="r12">Sunil, M. et al. (2026). Rethinking knowledge retrieval for generation: A survey on RAG architectures and applications. <a href="https://arxiv.org/abs/2610.01936">arXiv:2610.01936</a>.</li>
+  <li id="r13">Iratni, M., Boughanem, M. &amp; Dkaki, T. (2025). Dynamic context selection for retrieval-augmented generation: Mitigating distractors and positional bias. <a href="https://arxiv.org/abs/2512.14313">arXiv:2512.14313</a>.</li>
+  <li id="r14">Peng, H. et al. (2026). Navigating unreliable parametric and contextual knowledge: Explicit knowledge conflict resolution for LLM inference. <a href="https://arxiv.org/abs/2606.20245">arXiv:2606.20245</a>.</li>
+  <li id="r15">Garani, A. (2026). A systematic taxonomy of failure modes in retrieval-augmented generation systems. <em>TrustNLP 2026.</em></li>
+  <li id="r16">Barnett, S. et al. (2024). Seven failure points when engineering a retrieval augmented generation system. <em>CAIN 2024.</em></li>
+  <li id="r17">Caspari, L. et al. (2026). When is complex chunking worth it? A multi-objective evaluation of chunking methods at scale. <a href="https://arxiv.org/abs/2608.16586">arXiv:2608.16586</a>.</li>
+  <li id="r18">Bennani, S. &amp; Moslonka, C. (2026). A systematic analysis of chunking strategies for reliable question answering. <a href="https://arxiv.org/abs/2601.14123">arXiv:2601.14123</a>.</li>
+  <li id="r19">Tian, F. et al. (2025). Am I on the right track? What can predicted query performance tell us about the search behaviour of agentic RAG. <a href="https://arxiv.org/abs/2507.10411">arXiv:2507.10411</a>.</li>
+  <li id="r20">Fadeeva, E. et al. (2025). Faithfulness-aware uncertainty quantification for fact-checking the output of retrieval-augmented generation. <a href="https://arxiv.org/abs/2505.21072">arXiv:2505.21072</a>.</li>
+  <li id="r21">Wang, Z. et al. (2026). RAGRouter-Bench: A dataset and benchmark for adaptive RAG routing. <a href="https://arxiv.org/abs/2602.00296">arXiv:2602.00296</a>.</li>
+  <li id="r22">Zeldes, A. (2017). The GUM corpus: Creating multilayer resources in the classroom. <em>Language Resources and Evaluation</em> 51(3).</li>
+  <li id="r23">Aoyama, T. et al. (2023). GENTLE: A genre-diverse multilayer challenge set for English NLP and linguistic evaluation. <em>Linguistic Annotation Workshop.</em></li>
+  <li id="r24">Biber, D. (1988). <em>Variation across Speech and Writing.</em> Cambridge University Press.</li>
+  <li id="r25">Choe, J., Kim, J. &amp; Jung, W. (2025). Hierarchical retrieval with evidence curation for open-domain financial question answering on standardized documents. <em>Findings of ACL 2025.</em></li>
+  <li id="r26">Yang, X. et al. (2024). CRAG: Comprehensive RAG benchmark. <em>NeurIPS 2024 Datasets and Benchmarks.</em> <a href="https://arxiv.org/abs/2406.04744">arXiv:2406.04744</a>.</li>
+  <li id="r27">EnterpriseRAG-Bench: A RAG benchmark for company internal knowledge (2026). <a href="https://arxiv.org/abs/2605.05253">arXiv:2605.05253</a>.</li>
+  <li id="r28">Zeldes, A. et al. (2025). eRST: A signaled graph theory of discourse relations and organization. <em>Computational Linguistics</em> 51(1).</li>
+  <li id="r29">Jang, Y. et al. (2025). From ambiguity to accuracy: The transformative effect of coreference resolution on retrieval-augmented generation systems. <em>ACL 2025 Student Research Workshop.</em></li>
+  <li id="r30">Anthropic (2024). Introducing contextual retrieval. <a href="https://www.anthropic.com/news/contextual-retrieval">anthropic.com/news/contextual-retrieval</a>.</li>
+  <li id="r31">Aggregation queries over unstructured text: Benchmark and agentic method (2026). <a href="https://arxiv.org/abs/2602.01355">arXiv:2602.01355</a>.</li>
+  <li id="r32">Karpukhin, V. et al. (2020). Dense passage retrieval for open-domain question answering. <em>EMNLP.</em></li>
+  <li id="r33">LangChain (2025). Chunking (text splitters). <a href="https://docs.langchain.com/oss/python/langchain/chunking">LangChain documentation</a>.</li>
+  <li id="r34">NVIDIA (2025). Finding the best chunking strategy for accurate AI responses. <a href="https://developer.nvidia.com/blog/finding-the-best-chunking-strategy-for-accurate-ai-responses/">NVIDIA Technical Blog</a>.</li>
+  <li id="r35">Qu, R., Tu, R. &amp; Bao, F. (2025). Is semantic chunking worth the computational cost? <em>Findings of NAACL 2025.</em></li>
+  <li id="r36">Duarte, A. V. et al. (2024). LumberChunker: Long-form narrative document segmentation. <em>Findings of EMNLP 2024.</em></li>
+  <li id="r37">Zhao, J. et al. (2024). Meta-Chunking: Learning text segmentation and semantic completion via logical perception. <a href="https://arxiv.org/abs/2410.12788">arXiv:2410.12788</a>.</li>
+  <li id="r38">Günther, M. et al. (2024). Late chunking: Contextual chunk embeddings using long-context embedding models. <a href="https://arxiv.org/abs/2409.04701">arXiv:2409.04701</a>.</li>
+  <li id="r39">Microsoft (2025). Retrieval-augmented generation in Azure AI Search. <a href="https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview">Microsoft Learn</a>.</li>
+  <li id="r40">Wang, X. et al. (2024). Searching for best practices in retrieval-augmented generation. <em>EMNLP 2024.</em></li>
+  <li id="r41">VentureBeat (2026). The retrieval rebuild: Why hybrid retrieval intent tripled as enterprise RAG programs hit the scale wall. <a href="https://venturebeat.com/data/the-retrieval-rebuild-why-hybrid-retrieval-intent-tripled-as-enterprise-rag-programs-hit-the-scale-wall">venturebeat.com</a>.</li>
+</ol>
+
+<h2 id="appendix-a"><span class="sn">A</span>Appendix A: Design rationale</h2>
+<p>A watcher is useful only if the categories it observes occur in deployed systems and plausibly change what retrieval returns. We chose each factor, and each level within it, to meet two criteria: it is common in current practice or benchmarks, and it stresses retrieval in a distinct way.</p>
+
+<h3 id="appendix-a1">A.1 Question types</h3>
+<p>Recent RAG benchmarks, from research test sets to enterprise ones, sort queries into a few recurring kinds: single-hop factual lookups, questions that combine several pieces of evidence, and questions that require a complete set of items.<sup class="cite"><a href="#r21">21</a>,<a href="#r26">26</a>,<a href="#r27">27</a></sup> We define our four question types by the structure of the evidence an answer needs: how many evidence sentences there are and how they are linked. This makes the types mutually exclusive, and it lets us derive each question’s evidence from linguistic annotation rather than from model judgments. The links are the two main ways sentences depend on each other in linguistic theory: <em>discourse relations</em>, where one sentence explains, conditions or contrasts with another,<sup class="cite"><a href="#r28">28</a></sup> and <em>coreference</em>, where a pronoun points back to an earlier mention.</p>
+<ul>
+  <li><strong>Single fact</strong> (one sentence). The most common benchmark query. It serves as the baseline: retrieval has to find one sentence.</li>
+  <li><strong>Connected</strong> (two sentences linked by a discourse relation, such as a claim and its reason or condition). It tests whether chunking keeps a claim together with the sentence that qualifies it.</li>
+  <li><strong>Who-or-what</strong> (a sentence containing a pronoun, plus the earlier sentence that names its referent). This is a two-step dependency, like multi-hop questions, but inside one document. Unresolved pronouns in chunks are a recognised source of retrieval error: rewriting them before indexing improves retrieval,<sup class="cite"><a href="#r29">29</a></sup> and practitioner methods add document context to each chunk for the same reason.<sup class="cite"><a href="#r30">30</a></sup></li>
+  <li><strong>List</strong> (three or more sentences that are members of one list). Enterprise benchmarks now test completeness separately, because a single missing item makes a list answer wrong,<sup class="cite"><a href="#r27">27</a>,<a href="#r31">31</a></sup> and fixed top-<em>k</em> retrieval is structurally disadvantaged when the items do not all fit in <em>k</em> chunks.</li>
+</ul>
+<table>
+  <tr><th>This study</th><th>CRAG</th><th>RAGRouter-Bench</th></tr>
+  <tr><td>Single fact</td><td>Simple</td><td>Factual</td></tr>
+  <tr><td>Connected</td><td>Simple with condition</td><td>Reasoning</td></tr>
+  <tr><td>Who-or-what</td><td>Multi-hop</td><td>Reasoning</td></tr>
+  <tr><td>List</td><td>Set</td><td>Summary (aggregation)</td></tr>
+</table>
+<p class="tcap"><b>Table A1.</b> Our question types and the closest categories in two widely used benchmark taxonomies.</p>
+<p>We exclude comparison, numerical aggregation and false-premise questions. The first two differ from ours in what the language model does with the evidence, not in what retrieval must deliver. False-premise questions require showing that evidence is absent, which annotations of present evidence cannot verify.</p>
+
+<h3 id="appendix-a2">A.2 Text types</h3>
+<p>RAG systems are applied to text that differs sharply from the encyclopedic prose most benchmarks use. Meeting transcripts are one example: Microsoft 365 Copilot answers questions about Teams meetings from their transcripts.<sup class="cite"><a href="#r5">5</a></sup> Spoken and written text differ systematically: spoken text uses more pronouns, contractions and questions and fewer explicit noun phrases,<sup class="cite"><a href="#r24">24</a></sup> and explicit nouns are what keyword and embedding ranking match on. We therefore classify texts by <em>register</em>, the set of co-occurring linguistic features that distinguishes one style from another, rather than by topic or source. Register features can be computed for any document and do not depend on any retrieval component, so a watcher describes a text identically whatever pipeline it monitors (<a href="#t1">Table 1</a>). GUM and GENTLE provide manually annotated documents across more than a dozen genres, from academic writing to video blogs, so all four registers are measured under one annotation scheme.</p>
+
+<h3 id="appendix-a3">A.3 Pipelines</h3>
+<p>The pipelines cover three groups: the defaults practitioners get from widely used frameworks, the more elaborate chunking methods recent work proposes, and controls that isolate one design choice. All boundary-aware methods share a 250-token target, so differences between them reflect where chunks end rather than how large they are.</p>
+<table>
+  <tr><th>Chunking method</th><th>Group</th><th>Why it is included</th></tr>
+  <tr><td>Fixed, 100 tokens</td><td>Baseline</td><td>Passages of about 100 words are the classic retrieval unit in open-domain question answering;<sup class="cite"><a href="#r32">32</a></sup> tests whether small chunks separate evidence sentences.</td></tr>
+  <tr><td>Fixed, 250 tokens</td><td>Baseline</td><td>The same window at the shared target size. 250 tokens is close to LangChain’s documented 1,000-character default.<sup class="cite"><a href="#r33">33</a></sup></td></tr>
+  <tr><td>Recursive, 250 tokens</td><td>Framework default</td><td>LangChain’s recommended general-purpose splitter: paragraph, then line, then sentence, then word.<sup class="cite"><a href="#r33">33</a></sup></td></tr>
+  <tr><td>Sentence, 250 tokens</td><td>Framework default</td><td>LlamaIndex’s sentence-preserving splitter, which never cuts mid-sentence.</td></tr>
+  <tr><td>Section headings, 250 tokens</td><td>Structure-aware</td><td>Splits at headings. Structure-based chunking (by page) had the highest average accuracy in NVIDIA’s 2025 comparison.<sup class="cite"><a href="#r34">34</a></sup></td></tr>
+  <tr><td>Similarity drop</td><td>Content-aware</td><td>Semantic chunking: splits where adjacent sentences’ embeddings diverge. Widely offered in frameworks, but its gains are inconsistent.<sup class="cite"><a href="#r35">35</a></sup></td></tr>
+  <tr><td>LLM-chosen splits</td><td>Content-aware</td><td>LumberChunker: a language model chooses segment boundaries; designed for long narrative text.<sup class="cite"><a href="#r36">36</a></sup></td></tr>
+  <tr><td>Perplexity-based splits</td><td>Content-aware</td><td>Meta-Chunking: boundaries where a small language model’s perplexity indicates a logical break.<sup class="cite"><a href="#r37">37</a></sup></td></tr>
+  <tr><td>Parent–child</td><td>Context-preserving</td><td>Ranks 250-token sentence chunks but returns the enclosing paragraph, a common way to give the model more context.</td></tr>
+  <tr><td>Late chunking, with control</td><td>Context-preserving</td><td>Encodes the whole document before splitting, so chunk embeddings carry document context;<sup class="cite"><a href="#r38">38</a></sup> the control encodes the same chunks separately.</td></tr>
+</table>
+<p class="tcap"><b>Table A2.</b> Chunking methods and the reason each is included.</p>
+<p>The ranking methods follow the same logic:</p>
+<ul>
+  <li><strong>BM25</strong> is the standard keyword baseline and one half of hybrid search.</li>
+  <li><strong>Dense retrieval</strong> uses two embedding models, a small and widely used one (all-MiniLM-L6-v2) and a stronger one (bge-base-en-v1.5), to test whether conclusions depend on embedder quality.</li>
+  <li><strong>Hybrid retrieval with reranking</strong> fuses BM25 and dense rankings by reciprocal rank fusion, then rescores the top 20 with a cross-encoder. This is the configuration practitioners most often recommend. Azure AI Search documents hybrid search with semantic reranking as its standard RAG pattern,<sup class="cite"><a href="#r39">39</a></sup> an EMNLP 2024 study of RAG design found reranking necessary,<sup class="cite"><a href="#r40">40</a></sup> and Anthropic obtained its lowest retrieval failure rates by combining embeddings, BM25 and reranking.<sup class="cite"><a href="#r30">30</a></sup> Enterprise intent to adopt hybrid retrieval roughly tripled within one quarter in a 2026 industry survey.<sup class="cite"><a href="#r41">41</a></sup></li>
+</ul>
+<p><strong>The example pipelines.</strong> The pipelines in <a href="#fig-1">Figure 1</a> and <a href="#t5">Table 5</a> mark three points in this space. 250-token chunks with hybrid retrieval and reranking approximate a well-configured production pipeline. 100-token chunks with BM25 are a minimal baseline. LLM-chosen splits are the most expensive content-aware chunking.</p>
+<p><strong>Fixed settings.</strong> We fix <em>k</em> = 5 and a 1,000-token budget so that only the three factors vary. The best chunk size varied by dataset in NVIDIA’s comparison,<sup class="cite"><a href="#r34">34</a></sup> which is one reason to treat the pipeline as a factor rather than fix it. A diagnostic run that varies <em>k</em> and the budget is reported in <a href="#limits">§6</a>.</p>
+
+<h2 id="appendix-b"><span class="sn">B</span>Appendix B: All eight watchers</h2>
+<table class="num">
+  <tr><th>Watcher uses</th><th class="r">Recall@20%</th><th class="r">AUC</th></tr>
+  <tr><td>Text type</td><td class="r">31%</td><td class="r">58%</td></tr>
+  <tr><td>Question type</td><td class="r">33%</td><td class="r">58%</td></tr>
+  <tr><td>Pipeline</td><td class="r">34%</td><td class="r">64%</td></tr>
+  <tr><td>Text type + question type</td><td class="r">33%</td><td class="r">63%</td></tr>
+  <tr><td>Pipeline + text type</td><td class="r">37%</td><td class="r">67%</td></tr>
+  <tr><td>Pipeline + question type</td><td class="r">37%</td><td class="r">68%</td></tr>
+  <tr><td>All three</td><td class="r">40%</td><td class="r">70%</td></tr>
+  <tr><td>All three + pairwise interactions</td><td class="r">41%</td><td class="r">70%</td></tr>
+</table>
+<p class="tcap"><b>Table B1.</b> All eight watchers on unseen documents. Random flagging gives recall@20% of 20% and AUC of 0.50.</p>
+
+<footer>A retrieval succeeds when every evidence sentence is among the top 5 chunks passed to the language model, within a 1,000-token budget (about 750 words).</footer>
+</main>
+
+<script>
+const pct = v => Math.round(v * 100) + "%";
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const TEXTS = [["Informational", "essays, speeches, guides"], ["Narrative", "biographies, news, fiction"], ["Spoken", "conversations, podcasts, vlogs"], ["Instructional", "how-to guides"]];
+const QS = [["Single fact", "one sentence"], ["Connected", "two linked sentences"], ["Who-or-what", "“it” + the earlier sentence naming it"], ["List", "every list item"]];
+const PIPES = [["250-token chunks", "hybrid + reranker"], ["100-token chunks", "hybrid + reranker"], ["100-token chunks", "BM25"], ["LLM-chosen splits", "BM25"]];
+// measured success for [text, question, pipeline]
+const TRIPLES = [[1, 0, 0, 0.990], [2, 2, 2, 0.385], [2, 0, 1, 0.921], [2, 0, 3, 0.707], [0, 2, 1, 0.637], [0, 2, 3, 0.802]];
+document.getElementById("v-text").innerHTML = TEXTS.map((t, i) => `<div class="chip" data-i="${i}">${t[0]}<small>${t[1]}</small></div>`).join("");
+document.getElementById("v-q").innerHTML = QS.map((q, i) => `<div class="chip" data-i="${i}">${q[0]}<small>${q[1]}</small></div>`).join("");
+document.getElementById("v-p").innerHTML = PIPES.map((p, i) => `<div class="chip" data-i="${i}">${p[0]}<small>${p[1]}</small></div>`).join("");
+
+const RANK = [["Chunk from another document", 0], ["Video blog, chunk 2", 1], ["Chunk from another document", 0], ["Chunk from another document", 0], ["Chunk from another document", 0], null, ["Chunk from another document", 0], ["Video blog, chunk 1", 2]];
+let n = 0;
+document.getElementById("ranked").innerHTML = RANK.map(r => {
+  if (!r) return `<div class="cutline">top 5 go to the language model</div>`;
+  n++;
+  const mark = r[1] === 1 ? `<span class="mark yes">✓ “it’s hormonal”</span>` : r[1] === 2 ? `<span class="mark no">✗ “breaking out”, ranked 7th</span>` : `<span class="mark"></span>`;
+  return `<div class="rk${r[1] ? " mine" : ""}" style="transition-delay:${reduce ? 0 : n * 0.12}s"><span class="n">${n}</span><span>${r[0]}</span>${mark}</div>`;
+}).join("");
+
+const CAPS = [
+  "Step 1. The system splits every document into chunks. Here a video blog is split into 4 chunks. The two blue sentences are the evidence an answer to the example question requires.",
+  "Step 2. For each question, the system ranks the chunks of all 283 documents. The top 5 chunks are passed to the language model.",
+  "Step 3. We check whether every evidence sentence is in those 5 chunks. Here one is in the chunk ranked 2nd and the other in the chunk ranked 7th, so the retrieval failed.",
+  "Step 4. We repeat this for every combination of 4 text types, 4 question types and 56 pipelines. Success for a given text and question type depends on the pipeline, and success for a given pipeline depends on the text and question type.",
+  "Step 5. A watcher that uses all three factors flags more failures than one that uses only the pipeline or only the text and question type.",
+];
+const scenes = [...document.querySelectorAll(".scene")];
+const sceneFor = [0, 1, 1, 2, 3];
+const btns = [...document.querySelectorAll(".steps button")];
+const cap = document.getElementById("anim-cap");
+let step = 0, playing = !reduce, timer = null, varyTimer = null, combo = 0;
+
+function showCombo() {
+  const [ti, qi, pi, v] = TRIPLES[combo % TRIPLES.length];
+  [["#v-text", ti], ["#v-q", qi], ["#v-p", pi]].forEach(([sel, k]) =>
+    document.querySelectorAll(sel + " .chip").forEach(c => c.classList.toggle("on", +c.dataset.i === k)));
+  document.getElementById("v-out").textContent = pct(v);
+  document.getElementById("v-desc").textContent = `of retrievals contained every evidence sentence: ${QS[qi][0].toLowerCase()} questions on ${TEXTS[ti][0].toLowerCase()} text, ${PIPES[pi][0]} with ${PIPES[pi][1]} ranking`;
+  combo++;
+}
+function fillWatchers(on) {
+  document.querySelectorAll(".wfill").forEach(f => f.style.width = on ? (+f.dataset.w / 0.5 * 100) + "%" : "0");
+}
+function go(s) {
+  step = s;
+  scenes.forEach((el, i) => el.classList.toggle("on", i === sceneFor[s]));
+  scenes[1].classList.toggle("check", s === 2);
+  btns.forEach((b, i) => b.setAttribute("aria-current", i === s ? "true" : "false"));
+  cap.textContent = CAPS[s];
+  clearInterval(varyTimer);
+  if (s === 3) { showCombo(); if (playing) varyTimer = setInterval(showCombo, 2200); }
+  fillWatchers(false);
+  if (s === 4) setTimeout(() => fillWatchers(true), reduce ? 0 : 150);
+  clearTimeout(timer);
+  if (playing) timer = setTimeout(() => go((step + 1) % 5), s === 3 ? 13500 : 7000);
+}
+btns.forEach(b => b.addEventListener("click", () => go(+b.dataset.s)));
+const playBtn = document.getElementById("play");
+function setPlay(p) {
+  playing = p;
+  playBtn.textContent = p ? "Pause" : "Play";
+  playBtn.setAttribute("aria-label", p ? "Pause animation" : "Play animation");
+  go(step);
+}
+playBtn.addEventListener("click", () => setPlay(!playing));
+setPlay(playing);
+
+function dotChart(el, rows, lo, hi, ticks, rand) {
+  const x = v => ((v - lo) / (hi - lo)) * 100;
+  const grid = ticks.map(t => `<div class="grid-line" style="left:${x(t)}%"></div>`).join("") + (rand != null ? `<div class="randline" style="left:${x(rand)}%"></div>` : "");
+  el.innerHTML = rows.map(r => `<div class="row${r.top ? " top" : ""}"><div class="lab">${r.label}</div><div class="track">${grid}` +
+      (r.lo != null ? `<div class="ci" style="left:${x(r.lo)}%;width:${x(r.hi) - x(r.lo)}%"></div>` : "") +
+      `<div class="dot${r.dim ? " dim" : ""}" style="left:${x(r.v)}%" title="${r.label}: ${pct(r.v)}"></div>
+       <div class="val num" style="left:${x(r.hi ?? r.v)}%">${pct(r.v)}</div></div></div>`).join("") +
+    `<div class="axis"><div></div><div class="ticks">${ticks.map(t => `<span style="left:${x(t)}%">${pct(t)}</span>`).join("")}</div></div>`;
+}
+
+dotChart(document.getElementById("methods"), [
+  { label: "250 tokens, ending at paragraph or sentence breaks", v: 0.918, top: true },
+  { label: "250 tokens, ending at sentence breaks", v: 0.910, top: true },
+  { label: "Exactly 250 tokens (~190 words)", v: 0.907 },
+  { label: "Where an AI model sees a natural break", v: 0.904 },
+  { label: "At section headings", v: 0.902 },
+  { label: "Fixed 100 tokens", v: 0.837, dim: true },
+  { label: "Where an AI model sees a topic change", v: 0.822, dim: true },
+  { label: "At detected topic shifts", v: 0.804, dim: true },
+  { label: "Small chunks ranked, parent passage returned", v: 0.802, dim: true },
+], 0.7, 1.0, [0.7, 0.8, 0.9, 1.0]);
+
+dotChart(document.getElementById("watchers"), [
+  { label: "Text type only", v: 0.312, lo: 0.267, hi: 0.352, dim: true },
+  { label: "Question type only", v: 0.325, lo: 0.304, hi: 0.344, dim: true },
+  { label: "Text type + question type (substrate-aware)", v: 0.334, lo: 0.309, hi: 0.363, dim: true },
+  { label: "Pipeline only (self-aware)", v: 0.336, lo: 0.324, hi: 0.347, dim: true },
+  { label: "Pipeline + text type", v: 0.369, lo: 0.345, hi: 0.390, dim: true },
+  { label: "Pipeline + question type", v: 0.372, lo: 0.360, hi: 0.385, dim: true },
+  { label: "All three", v: 0.400, lo: 0.377, hi: 0.424, top: true },
+  { label: "All three + interactions", v: 0.413, lo: 0.389, hi: 0.434, top: true },
+], 0.1, 0.5, [0.1, 0.2, 0.3, 0.4, 0.5], 0.2);
+
+const cols = [["Informational", "essays, speeches"], ["Narrative", "biographies, news"], ["Instructional", "how-to guides"], ["Spoken", "conversations, vlogs"]];
+const heat = [
+  [["Single fact", "one sentence"], [0.909, 0.922, 0.930, 0.830]],
+  [["Connected", "two linked sentences"], [0.897, 0.911, 0.913, 0.794]],
+  [["List", "every list item"], [0.840, 0.839, 0.832, 0.762]],
+  [["Who-or-what", "“it” + earlier name"], [0.782, 0.813, 0.796, 0.679]],
+];
+document.getElementById("heat").innerHTML = `<div></div>` + cols.map(c => `<div class="h">${c[0]}<small>${c[1]}</small></div>`).join("") +
+  heat.map(([q, vs]) => `<div class="rh">${q[0]}<small>${q[1]}</small></div>` + vs.map((v, i) => {
+    const a = Math.max(0.08, Math.min(1, (v - 0.65) / 0.3));
+    return `<div class="cell${a > 0.6 ? " hi" : ""}${v < 0.75 ? " low" : ""}" title="${q[0]} questions, ${cols[i][0]} text: ${pct(v)}">
+      <div class="bg" style="opacity:${a.toFixed(2)}"></div><span class="num">${pct(v)}</span></div>`;
+  }).join("")).join("");
+
+const MISS = [
+  ["Crowding", "3+ of the top 5 chunks from other documents", 0.657, 0.322],
+  ["Near miss", "an evidence chunk ranked 6th–10th", 0.558, null],
+  ["Low overlap", "bottom-quartile question–evidence word overlap", 0.405, 0.226],
+  ["Split evidence", "no single chunk holds all evidence sentences", 0.169, 0.037],
+];
+document.getElementById("misses-chart").innerHTML = `<div class="mbars">` + MISS.map(([l, d, a, b]) =>
+  `<div class="mrow"><div class="ml">${l}<small>${d}</small></div><div>
+     <div class="mb"><i style="width:${a * 100}%;background:var(--viz-1)"></i><span style="left:${a * 100}%">${pct(a)}</span></div>
+     ${b == null ? "" : `<div class="mb"><i style="width:${b * 100}%;background:var(--ink-4)"></i><span style="left:${b * 100}%">${pct(b)}</span></div>`}
+   </div></div>`).join("") + `</div>`;
+
+document.querySelectorAll(".strip").forEach(el => {
+  const both = +el.dataset.both, one = +el.dataset.one;
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", `${both} of 56 pipelines retrieved both evidence sentences, ${one} retrieved one, ${56 - both - one} returned neither`);
+  el.innerHTML = Array.from({ length: 56 }, (_, i) => `<i class="${i < both ? "both" : i < both + one ? "one" : ""}"></i>`).join("");
+});
+</script>
+</body>
+</html>

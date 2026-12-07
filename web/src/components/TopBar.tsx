@@ -12,10 +12,12 @@ const PROVIDER_LABEL: Record<string, string> = {
   local: "Open model (local)",
 };
 
-const NAV: { route: Route; href: string; label: string }[] = [
+// "research" is a static page (web/public/research.html), not an app route.
+const NAV: { route: Route | "research"; href: string; label: string }[] = [
   { route: "about", href: "#/about", label: "About" },
   { route: "api", href: "#/api", label: "API" },
   { route: "pipeline", href: "#/pipeline", label: "Pipeline" },
+  { route: "research", href: "/research.html", label: "Research" },
 ];
 
 // Window-size aware. Wide: nav links and every control with its label. Narrower:

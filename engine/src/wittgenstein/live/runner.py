@@ -35,6 +35,7 @@ from wittgenstein.live.corpus import LiveCorpus, UnitSet
 from wittgenstein.live.coverage import Instruments
 from wittgenstein.live.embedding import DEFAULT_EMBEDDER, get_embedder
 from wittgenstein.live.events import Emitter, LiveEvent, UnitPoint
+from wittgenstein.live.evidence_checks import run_evidence_checks
 from wittgenstein.live.flags import FlagCollector, gate_to_answer
 from wittgenstein.live.gaps import run_gaps
 from wittgenstein.live.generate import ContextPassage, ExtractiveProvider, ProviderError, get_provider
@@ -336,6 +337,23 @@ def run_pipeline(spec: PipelineSpec, shared: _Shared, provider_name: str) -> Pip
     )
     nf, nc = len(out.flags), len(out.checks)
     check_context(passages, out)
+    # Did the evidence reach the model? (live/evidence_checks.py) Never breaks a run.
+    try:
+        top_doc = units.by_id[retrieval.pool[0].unit_id].document_id if retrieval.pool else None
+        run_evidence_checks(
+            analysis.query,
+            [
+                (units.by_id[c.unit_id].document_id, units.by_id[c.unit_id].text, c.fused_score)
+                for c in retrieval.pool
+            ],
+            [p.unit.text for p in passages],
+            chunker=spec.chunker,
+            channels=spec.channels,
+            document_text=corpus.documents.get(top_doc, "")[:60_000] if top_doc else None,
+            out=out,
+        )
+    except Exception as e:  # noqa: BLE001
+        em.emit(LiveEventType.ERROR, pid, message=f"Evidence checks failed: {type(e).__name__}")
     flush(nf, nc)
     stage("pack", ts)
 

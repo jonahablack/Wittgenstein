@@ -41,8 +41,10 @@ FIXTURE = (
     if _PACKAGED_FIXTURE.is_dir()
     else ENGINE_ROOT / "data" / "fixtures" / "asteria_manual" / "documents"
 )
-#: Public-domain FDA drug labels (openFDA), tracked and bundled with the package so the
-#: demo documents never depend on openFDA being reachable (it answered 503 to Render's builds).
+#: Public-domain sample documents, one corpus per folder: FDA drug labels (openFDA) and the
+#: HIPAA Privacy Rule's definitions and disclosure sections (eCFR). Tracked and bundled with the
+#: package so the demo never depends on those sites being reachable (openFDA answered 503 to
+#: Render's builds). The folder keeps its old name, fda_labels, for the package data mapping.
 _PACKAGED_SAMPLES = Path(__file__).resolve().parents[1] / "_data" / "fda_labels"
 SAMPLES = (
     _PACKAGED_SAMPLES if _PACKAGED_SAMPLES.is_dir() else ENGINE_ROOT / "data" / "fixtures" / "fda_labels"

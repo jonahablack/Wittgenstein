@@ -15,6 +15,11 @@ const EXAMPLES: Record<string, string[]> = {
     "What is the amoxicillin dose for children with ear infections?",
     "Which drugs should not be combined with warfarin, and why?",
   ],
+  "hipaa-privacy-rule": [
+    "What counts as psychotherapy notes, and when is an authorization required to use them?",
+    "When may a covered entity share health information with a family member involved in the patient's care?",
+    "What is the maximum civil money penalty for a HIPAA privacy violation?",
+  ],
   austen: [
     "Who does Lydia elope with?",
     "How did Elizabeth's opinion of Mr. Darcy change after she read his letter?",

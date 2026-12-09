@@ -278,7 +278,12 @@
         "answer_unstable",
         "context_over_capacity",
         "answer_from_neighbor",
-        "answer_context_sensitive"
+        "evidence_may_be_missing",
+        "retrieval_risk",
+        "answer_context_sensitive",
+        "protected_characteristic",
+        "source_figures_disagree",
+        "context_omitted"
       ],
       "title": "FlagKind",
       "type": "string"

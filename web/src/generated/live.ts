@@ -71,7 +71,12 @@ export type FlagKind =
   | "answer_unstable"
   | "context_over_capacity"
   | "answer_from_neighbor"
-  | "answer_context_sensitive";
+  | "evidence_may_be_missing"
+  | "retrieval_risk"
+  | "answer_context_sensitive"
+  | "protected_characteristic"
+  | "source_figures_disagree"
+  | "context_omitted";
 /**
  * measured | inferred_from_rankings | pattern_match | model_judgment -- how the observation was obtained. model_judgment: a language-inference model's verdict (can be wrong).
  */

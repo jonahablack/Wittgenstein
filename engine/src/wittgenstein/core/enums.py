@@ -933,6 +933,9 @@ class FlagKind(str, Enum):
     CONTEXT_OVER_CAPACITY = "context_over_capacity"
     # A question part answered from a look-alike passage, not the one that answers it
     ANSWER_FROM_NEIGHBOR = "answer_from_neighbor"
+    # Did the evidence the question needs reach the model? (live/evidence_checks.py)
+    EVIDENCE_MAY_BE_MISSING = "evidence_may_be_missing"
+    RETRIEVAL_RISK = "retrieval_risk"
     # The answer's substance changes with fewer passages or another order (live/consistency.py)
     ANSWER_CONTEXT_SENSITIVE = "answer_context_sensitive"
     # Admissions review (wittgenstein/admissions.py)

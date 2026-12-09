@@ -75,6 +75,16 @@ export function About() {
           what matters without wading through false alarms.
         </p>
         <p>
+          Misreading is not the only risk. Our research found that many wrong answers start earlier: the passage the
+          question needs is never retrieved, or is retrieved and then cut for space, and the model answers anyway. Such
+          answers often read well, but nothing in the document backs them. So before judging an answer, Wittgenstein
+          also checks whether the evidence reached the model at all.{" "}
+          <a href="/research.html" className="text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+            Read the research
+          </a>
+          .
+        </p>
+        <p>
           More broadly, this project explores how humans can remain engaged in AI-mediated information retrieval by
           making model failure modes transparent and auditable.
         </p>

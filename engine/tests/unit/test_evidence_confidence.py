@@ -302,7 +302,9 @@ def test_jev_never_spends_the_server_key_without_opt_in(model_file: Path, monkey
     assert ec.jev_sufficiency("q?", ["p"], api_key="caller-key")["billed_to"] == "caller"
 
 
-def test_caller_key_header_reaches_jev_and_is_not_stored(model_file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_caller_key_header_reaches_jev_and_is_not_stored(
+    model_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from fastapi.testclient import TestClient
 
     from wittgenstein.api.app import app

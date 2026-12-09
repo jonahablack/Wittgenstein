@@ -443,3 +443,23 @@ Added later 2026-12-03 (delivery and Jev checks, same module):
   server's own key is spent on it only with `WITTGENSTEIN_EVIDENCE_JEV=on`. The hosted demo
   sets it for now (render.yaml); remove it there to make callers pay. Result reports `billed_to`.
 - 714 tests passing (full suite).
+
+Added 2026-12-09 (the evidence checks in the demo, and what was not added):
+
+- `live/evidence_checks.py`, run after packing in every live pipeline: "Evidence reached the
+  model", the retrieval-risk estimate and its blind spots (only when the fitted model file is
+  installed), and the Jev sufficiency check on the delivered passages (server opt-in). They
+  appear as ordinary checks and "Worth a look" flags (`evidence_may_be_missing`,
+  `retrieval_risk`); an absent model or a disabled/unreachable Jev is reported as not
+  applicable, never as passed.
+- Demo documents: the HIPAA Privacy Rule's definitions and disclosure sections (45 CFR
+  164.501-164.512, eCFR, public domain), a real regulatory text dense with cross-references
+  and conditions. Trimmed from the full Subpart E (30,600 words) to 14,400; measured server
+  memory with it was indistinguishable from without (both about 470 MB of the 512 MB plan).
+  The EU AI Act was not added: a second regulation exercises nothing new and costs memory.
+- Not added, by decision: propositional chunking with a predicate form and a relation graph.
+  The pipeline study found no chunker best across text and question types, and rewriting
+  text into propositions inserts a model's paraphrase between the source and the reviewer,
+  which breaks exact-span "Show me" checking. Risk-tiered review already exists ("Worth a
+  look" / "Handled" / "Good to know", sorted by severity).
+- 717 tests passing (full suite).

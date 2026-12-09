@@ -29,8 +29,8 @@ export function CompareView({ run }: { run: RunState }) {
               key={p.id}
               onClick={() => setActive(p.id)}
               className={cx(
-                "cursor-pointer space-y-3 rounded-2xl border p-3 transition",
-                active === p.id ? "border-mn/40 bg-mn/[0.03]" : "border-transparent hover:border-line",
+                "cursor-pointer space-y-3 border-t-2 pt-3 transition",
+                active === p.id ? "border-ink" : "border-line hover:border-ink-3",
               )}
             >
               <header className="px-1">

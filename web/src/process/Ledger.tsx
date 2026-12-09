@@ -42,7 +42,7 @@ export function Ledger({ entries, field, corpusId }: { entries: LedgerEntry[]; f
           </button>
         ))}
       </div>
-      <div className="max-h-[360px] overflow-auto rounded-xl border border-line-soft">
+      <div className="max-h-[360px] overflow-auto border-y border-line-soft">
         <table className="w-full text-left text-xs">
           <thead className="sticky top-0 bg-surface text-ink-4">
             <tr>

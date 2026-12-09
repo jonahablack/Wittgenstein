@@ -110,7 +110,7 @@ export function LayerAnimation() {
   }, [reduce, step]);
 
   return (
-    <figure className="mt-10 rounded-2xl border border-line bg-surface p-4 sm:p-6">
+    <figure className="mt-10 border-t border-line pt-6">
       <figcaption>
         <div className="font-medium text-ink">A third layer, beside the pipeline you already run</div>
         <p className="mt-1 text-sm text-ink-3">

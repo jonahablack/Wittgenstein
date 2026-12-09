@@ -40,11 +40,11 @@ export function App() {
       <TopBar />
       <main className="mx-auto w-full max-w-[1180px] px-4 pb-24 sm:px-6">
         {route !== "app" ? (
-          <Suspense fallback={<div className="mt-24 h-96 animate-pulse rounded-2xl border border-line bg-surface" />}>
+          <Suspense fallback={<div className="mt-24 h-96 animate-pulse bg-surface-2" />}>
             {route === "about" ? <About /> : route === "api" ? <ApiDocs /> : <PipelineView />}
           </Suspense>
         ) : loadError ? (
-          <div className="mt-24 rounded-xl border border-omit/40 bg-surface p-6 text-ink-2">
+          <div className="mt-24 border-l-2 border-omit py-2 pl-5 text-ink-2">
             Couldn't reach the Wittgenstein engine: {loadError}. Start it with{" "}
             <code className="num text-ink">make live</code> in <code className="num">engine/</code>.
           </div>
@@ -78,7 +78,7 @@ export function App() {
               <div className="mt-6 space-y-5">
                 {run.analysis && <QueryAnatomy analysis={run.analysis} />}
                 {run.status === "error" && (
-                  <div className="rounded-xl border border-omit/40 bg-surface px-5 py-4 text-sm text-ink-2">
+                  <div className="border-l-2 border-omit py-1 pl-4 text-sm text-ink-2">
                     {run.error}
                   </div>
                 )}
@@ -103,7 +103,7 @@ export function App() {
                       className="overflow-hidden"
                     >
                       <Suspense
-                        fallback={<div className="h-[520px] animate-pulse rounded-2xl border border-line bg-surface" />}
+                        fallback={<div className="h-[520px] animate-pulse bg-surface-2" />}
                       >
                         <ProcessView />
                       </Suspense>

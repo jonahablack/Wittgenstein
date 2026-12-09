@@ -84,7 +84,7 @@ export function AskBar() {
           e.preventDefault();
           submit();
         }}
-        className="group relative rounded-2xl border border-line bg-surface shadow-glow transition focus-within:border-mn/50"
+        className="group relative border-b-2 border-ink-3 transition focus-within:border-ink"
       >
         <textarea
           ref={ref}
@@ -102,7 +102,7 @@ export function AskBar() {
           }}
           placeholder={ready ? `Ask about ${corpus?.title}…` : "Preparing the document…"}
           aria-label="Your question"
-          className="block w-full resize-none bg-transparent px-5 pt-4 pb-12 text-[15px] leading-6 text-ink placeholder:text-ink-4 focus:outline-none"
+          className="block w-full resize-none bg-transparent px-1 pt-4 pb-12 text-[15px] leading-6 text-ink placeholder:text-ink-4 focus:outline-none"
         />
         <div className="absolute inset-x-3 bottom-2.5 flex items-center gap-2">
           <select
@@ -171,7 +171,7 @@ export function AskBar() {
               key={x}
               onClick={() => submit(x)}
               disabled={!ready}
-              className="rounded-full border border-line-soft bg-surface/60 px-3 py-1.5 text-left text-xs text-ink-2 hover:border-line hover:text-ink disabled:opacity-40"
+              className="text-left text-sm text-ink-2 underline decoration-line underline-offset-4 hover:decoration-ink-3 hover:text-ink disabled:opacity-40"
             >
               {x}
             </button>

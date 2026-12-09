@@ -51,14 +51,14 @@ export function Upload({ onClose }: { onClose: () => void }) {
   // opened half under it.
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Add a document"
-        className="my-auto w-full max-w-lg rounded-2xl border border-line bg-elev p-5 shadow-glow"
+        className="my-auto w-full max-w-lg rounded-2xl border border-line bg-elev p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

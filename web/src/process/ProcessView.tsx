@@ -32,21 +32,21 @@ export default function ProcessView() {
   const feed = frame.flags.filter((f) => f.disposition !== "informational").slice(-6).reverse();
 
   // Just after a question is sent, the run's pipelines haven't arrived yet.
-  if (!pipeline) return <div className="h-[520px] animate-pulse rounded-2xl border border-line bg-surface" />;
+  if (!pipeline) return <div className="h-[520px] animate-pulse bg-surface-2" />;
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4 shadow-glow sm:p-5" aria-label="How the answer was produced">
+    <section className="border-t border-line pt-4" aria-label="How the answer was produced">
       <header className="mb-3 flex flex-wrap items-center gap-3">
         <h2 className="text-sm font-semibold">How this answer was produced</h2>
         {run.order.length > 1 && (
-          <div className="flex gap-1 rounded-lg bg-surface-2 p-0.5">
+          <div className="flex gap-3">
             {run.order.map((id) => (
               <button
                 key={id}
                 onClick={() => setActive(id)}
                 className={cx(
-                  "rounded-md px-2.5 py-1 text-xs",
-                  id === active ? "bg-elev text-ink shadow-glow" : "text-ink-3 hover:text-ink",
+                  "py-1 text-xs",
+                  id === active ? "text-ink underline decoration-2 underline-offset-4" : "text-ink-3 hover:text-ink",
                 )}
               >
                 {run.pipelines[id]?.label ?? id}
@@ -58,7 +58,7 @@ export default function ProcessView() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          <div className="overflow-hidden rounded-xl border border-line-soft bg-bg/40">
+          <div className="overflow-hidden border-y border-line-soft">
             {field ? (
               <EvidenceField field={field} frame={frame} steps={replay.steps} t={replay.t} corpusId={run.corpusId} />
             ) : (

@@ -11,7 +11,7 @@ function Code({ children, lang }: { children: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="group relative mt-3">
-      <pre className="num overflow-x-auto rounded-xl border border-line bg-surface-2 p-4 text-[13px] leading-relaxed text-ink">
+      <pre className="num overflow-x-auto bg-surface-2 p-4 text-[13px] leading-relaxed text-ink">
         <code data-lang={lang}>{children}</code>
       </pre>
       <button
@@ -75,7 +75,7 @@ export function ApiDocs() {
         the sentences a person should look at, and why.
       </p>
 
-      <ServerNotice className="mt-4 rounded-xl border border-line bg-surface p-3" />
+      <ServerNotice className="mt-4 border-l-2 border-line py-1 pl-3" />
 
       <nav className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {SECTIONS.map(([id, label]) => (
@@ -243,7 +243,7 @@ wm.record(question, retrieved_chunks, answer, prompt=prompt_text)`}</Code>
         What can be checked depends on what you send. The checker knows the pipeline it is looking at, and says
         which checks your request made possible.
       </p>
-      <div className="mt-3 overflow-x-auto rounded-xl border border-line">
+      <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-surface text-xs text-ink-3">
             <tr>

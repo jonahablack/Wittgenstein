@@ -16,7 +16,7 @@ function FlagCard({ flag, run, tone }: { flag: AwarenessFlag; run: RunState; ton
     <motion.li
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      className={cx("rounded-xl border border-line border-l-2 bg-surface-2/60 px-4 py-3", accent)}
+      className={cx("border-l-2 py-1 pl-4", accent)}
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
@@ -138,7 +138,7 @@ export function ChecksPanel({ run, pipeline }: { run: RunState; pipeline: Pipeli
   const lookShown = showAllLook ? look : look.slice(0, MAX_LOOK_SHOWN);
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4 shadow-glow sm:p-5">
+    <div className="border-t border-line pt-4">
       {look.length === 0 && (
         <p className="flex items-center gap-2 pb-2 text-sm text-ink-2">
           <CheckCircle2 className="size-4 text-handled" />

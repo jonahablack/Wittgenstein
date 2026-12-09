@@ -148,7 +148,7 @@ function Detail({ audit }: { audit: Audit }) {
   const left = report.ledger.filter((l) => l.fate !== "selected");
   return (
     <div className="min-w-0 space-y-4">
-      <section className="rounded-2xl border border-line bg-surface p-5">
+      <section className="border-t border-line pt-5">
         <p className="text-xs text-ink-3">Question</p>
         <p className="mt-1 text-lg text-ink">{req.query}</p>
         <p className="mt-4 text-xs text-ink-3">Answer, sentence by sentence</p>
@@ -171,7 +171,7 @@ function Detail({ audit }: { audit: Audit }) {
         )}
       </section>
 
-      <section className="rounded-2xl border border-line bg-surface p-5">
+      <section className="border-t border-line pt-5">
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-2">
           <span>
             <span className="num text-ink">{report.receipt.candidates}</span> retrieved
@@ -198,7 +198,7 @@ function Detail({ audit }: { audit: Audit }) {
           <h2 className="text-sm font-medium text-ink">Worth a look</h2>
           <div className="mt-2 space-y-2.5">
             {look.map((f) => (
-              <div key={f.flag_id} className="rounded-xl border border-line bg-surface p-4">
+              <div key={f.flag_id} className="border-l-2 border-line py-1 pl-4">
                 <div className="flex items-start gap-2">
                   <CircleAlert className={cx("mt-0.5 size-4 shrink-0", f.severity === "warning" ? "text-omit" : "text-look")} />
                   <div className="min-w-0">
@@ -220,14 +220,14 @@ function Detail({ audit }: { audit: Audit }) {
 
 function OnYourMachine() {
   return (
-    <div className="mt-8 max-w-2xl rounded-2xl border border-line bg-surface p-6">
+    <div className="mt-8 max-w-2xl border-t border-line pt-6">
       <h2 className="font-medium text-ink">This page runs on your own computer</h2>
       <p className="mt-2 text-sm leading-relaxed text-ink-2">
         It shows, as they happen, the answers your own RAG app produces, each checked the way this site checks them.
         Those answers stay on your machine, so a hosted site like this one never sees them and this page is empty
         here. To use it, install Wittgenstein where your app runs:
       </p>
-      <pre className="num mt-4 overflow-x-auto rounded-xl border border-line bg-surface-2 p-4 text-[13px] leading-relaxed text-ink">
+      <pre className="num mt-4 overflow-x-auto bg-surface-2 p-4 text-[13px] leading-relaxed text-ink">
         {`pip install wittgenstein-rag
 wittgenstein start      # runs in the background
 wittgenstein app        # this page, in a window
@@ -256,7 +256,7 @@ wittgenstein watch      # or in the terminal`}
 function Connect() {
   const base = window.location.origin;
   return (
-    <div className="mt-8 max-w-2xl rounded-2xl border border-line bg-surface p-6">
+    <div className="mt-8 max-w-2xl border-t border-line pt-6">
       <h2 className="font-medium text-ink">Connect your RAG app</h2>
       <p className="mt-1 text-sm text-ink-2">
         Wittgenstein runs on its own, beside your app. Connect it one of three ways; every answer then appears here
@@ -264,16 +264,16 @@ function Connect() {
       </p>
       <p className="mt-5 text-sm font-medium text-ink">Any language: point your model client here</p>
       <p className="mt-1 text-sm text-ink-3">Requests go on to the real API unchanged; answers are checked afterwards.</p>
-      <pre className="num mt-2 overflow-x-auto rounded-xl border border-line bg-surface-2 p-4 text-[13px] text-ink">
+      <pre className="num mt-2 overflow-x-auto bg-surface-2 p-4 text-[13px] text-ink">
         {`OpenAI-compatible   ${base}/proxy/openai/v1
 Anthropic           ${base}/proxy/anthropic`}
       </pre>
       <p className="mt-5 text-sm font-medium text-ink">Python with LangChain or LlamaIndex: no code changes</p>
-      <pre className="num mt-2 overflow-x-auto rounded-xl border border-line bg-surface-2 p-4 text-[13px] text-ink">
+      <pre className="num mt-2 overflow-x-auto bg-surface-2 p-4 text-[13px] text-ink">
         {`wittgenstein run python app.py`}
       </pre>
       <p className="mt-5 text-sm font-medium text-ink">Or in code</p>
-      <pre className="num mt-2 overflow-x-auto rounded-xl border border-line bg-surface-2 p-4 text-[13px] text-ink">
+      <pre className="num mt-2 overflow-x-auto bg-surface-2 p-4 text-[13px] text-ink">
         {`import wittgenstein.monitor as wm
 wm.instrument()                       # LangChain / LlamaIndex
 wm.record(question, chunks, answer)   # anything else`}

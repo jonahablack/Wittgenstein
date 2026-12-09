@@ -117,7 +117,7 @@ export function About() {
         .
       </p>
       <p>Or run it on your own machine, as its own process beside the RAG app you already have:</p>
-      <pre className="num overflow-x-auto rounded-xl border border-line bg-surface-2 p-4 text-[13px] leading-relaxed text-ink">
+      <pre className="num overflow-x-auto bg-surface-2 p-4 text-[13px] leading-relaxed text-ink">
         {`pip install wittgenstein-rag
 wittgenstein start`}
       </pre>
@@ -147,7 +147,7 @@ wittgenstein start`}
 function PatternChart() {
   const [hover, setHover] = useState<string | null>(null);
   return (
-    <figure className="mt-10 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <figure className="mt-10 border-t border-line pt-6">
       <figcaption>
         <div className="font-medium text-ink">An omitted condition is easy to miss</div>
         <p className="mt-1 text-sm text-ink-3">

@@ -20,7 +20,7 @@ export class ErrorBoundary extends Component<
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="mt-6 rounded-xl border border-omit/40 bg-surface px-5 py-4 text-sm text-ink-2">
+      <div className="mt-6 border-l-2 border-omit py-1 pl-4 text-sm text-ink-2">
         Something on this page failed to display ({this.state.error.message}).
         Ask again, or reload the page.
       </div>

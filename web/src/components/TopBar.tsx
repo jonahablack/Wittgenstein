@@ -48,7 +48,7 @@ export function TopBar() {
   }, [menu]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line-soft bg-bg/75 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-line bg-bg">
       <div className="mx-auto flex h-14 w-full max-w-[1180px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
         <a href="#/" className="flex shrink-0 items-center gap-2.5" aria-label="Wittgenstein home">
           <svg viewBox="0 0 32 32" className="size-6" aria-hidden>
@@ -95,7 +95,7 @@ export function TopBar() {
               {menu ? <X className="size-4" /> : <Menu className="size-4" />}
             </button>
             {menu && (
-              <div className="absolute right-0 mt-2 w-[min(320px,calc(100vw-2rem))] space-y-3 rounded-xl border border-line bg-elev p-3 shadow-glow">
+              <div className="absolute right-0 mt-2 w-[min(320px,calc(100vw-2rem))] space-y-3 rounded-xl border border-line bg-elev p-3">
                 <nav className="flex flex-col md:hidden">
                   {NAV.map((n) => (
                     <a
@@ -196,8 +196,8 @@ function AnswerStyle({ className, wide }: { className?: string; wide?: boolean }
         value={provider}
         onChange={(e) => setProvider(e.target.value)}
         className={cx(
-          "h-9 appearance-none rounded-lg border border-line bg-surface pr-8 pl-8 text-sm text-ink focus:outline-2 focus:outline-mn/60",
-          wide && "w-full",
+          "h-9 appearance-none truncate rounded-lg border border-line bg-surface pr-8 pl-8 text-sm text-ink focus:outline-2 focus:outline-mn/60",
+          wide ? "w-full" : "w-[190px]",
         )}
         title="How the answer is written"
       >
@@ -250,7 +250,7 @@ function Compare() {
         <Columns2 className="size-4" /> <span className="hidden xl:inline">Compare pipelines</span>
       </button>
       {compare && open && (
-        <div className="absolute right-0 mt-2 w-[min(320px,calc(100vw-2rem))] rounded-xl border border-line bg-elev p-2 shadow-glow">
+        <div className="absolute right-0 mt-2 w-[min(320px,calc(100vw-2rem))] rounded-xl border border-line bg-elev p-2">
           <p className="px-2 pt-1 pb-2 text-xs text-ink-3">
             The self-aware pipeline always runs. Add others to see what they would have done differently.
           </p>

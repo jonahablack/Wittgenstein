@@ -4,44 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retrieval Failures in LLMs</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Tokens copied from Wittgenstein web/src/index.css (dark first, light by preference). */
+/* Tokens matching Wittgenstein web/src/index.css (light, paper-like by default; dark by preference). */
 :root {
-  --bg: #07090d; --surface: #111620; --surface-2: #161c28;
-  --line: #222a38; --line-soft: #1a2130;
-  --ink: #e8ecf4; --ink-2: #b4bccb; --ink-3: #7c8698; --ink-4: #535c6d;
-  --omit: #fb7185; --ok: #34d399;
-  --viz-1: #3987e5; --viz-1-soft: #86b6ef; --viz-2: #d95926; --link: #6aa8f0;
-  --cell-hi-ink: var(--ink);
-  color-scheme: dark;
+  --bg: #fbfaf6; --surface: #fbfaf6; --surface-2: #f1efe8;
+  --line: #d9d5ca; --line-soft: #e8e5dc;
+  --ink: #1c1b19; --ink-2: #3e3c38; --ink-3: #6b6862; --ink-4: #95918a;
+  --omit: #b3392f; --ok: #2e7d4f;
+  --viz-1: #2a78d6; --viz-1-soft: #9ec5f4; --viz-2: #eb6834; --link: #1f5f8b;
+  --cell-hi-ink: #ffffff;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f6f7fa; --surface: #ffffff; --surface-2: #f1f3f8;
-    --line: #dde2ec; --line-soft: #e8ecf3;
-    --ink: #0f1420; --ink-2: #3a4356; --ink-3: #657088; --ink-4: #8c95a8;
-    --omit: #d23a52; --ok: #0e9a6a;
-    --viz-1: #2a78d6; --viz-1-soft: #9ec5f4; --viz-2: #eb6834; --link: #1c5cab;
-    --cell-hi-ink: #ffffff;
-    color-scheme: light;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614; --surface: #161614; --surface-2: #22221f;
+    --line: #3a3934; --line-soft: #2a2a26;
+    --ink: #ecebe6; --ink-2: #c6c4bd; --ink-3: #93908a; --ink-4: #6a6862;
+    --omit: #e0786e; --ok: #6bbf8a;
+    --viz-1: #3987e5; --viz-1-soft: #86b6ef; --viz-2: #d95926; --link: #7fb0d6;
+    --cell-hi-ink: var(--ink);
+    color-scheme: dark;
   }
-}
-:root[data-theme="light"] {
-  --bg: #f6f7fa; --surface: #ffffff; --surface-2: #f1f3f8;
-  --line: #dde2ec; --line-soft: #e8ecf3;
-  --ink: #0f1420; --ink-2: #3a4356; --ink-3: #657088; --ink-4: #8c95a8;
-  --omit: #d23a52; --ok: #0e9a6a; --viz-1: #2a78d6; --viz-1-soft: #9ec5f4; --viz-2: #eb6834; --link: #1c5cab;
-  --cell-hi-ink: #ffffff; color-scheme: light;
 }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0; background: var(--bg); color: var(--ink-2);
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
-  font-size: 16px; line-height: 1.62; -webkit-font-smoothing: antialiased;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased;
 }
 main { max-width: 740px; margin: 0 auto; padding: 56px 16px 96px; }
 a { color: var(--link); text-underline-offset: 2px; }
@@ -91,7 +82,7 @@ figcaption b { color: var(--ink-2); font-weight: 600; }
 .steps { display: flex; gap: 6px; flex-wrap: wrap; }
 .steps button, .play {
   font: inherit; font-size: 12.5px; color: var(--ink-3); background: transparent; border: 1px solid var(--line);
-  border-radius: 999px; padding: 4px 11px; cursor: pointer;
+  border-radius: 3px; padding: 4px 11px; cursor: pointer;
 }
 .steps button[aria-current="true"] { color: var(--ink); border-color: var(--viz-1); background: color-mix(in srgb, var(--viz-1) 14%, transparent); }
 .play { min-width: 64px; }

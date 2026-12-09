@@ -344,7 +344,7 @@ export function EvidenceField({ field, frame, steps, t, corpusId }: Props) {
       </div>
       {hu && hover && (
         <div
-          className="pointer-events-none absolute z-10 w-72 rounded-xl border border-line bg-elev/95 p-3 text-xs leading-5 shadow-glow backdrop-blur"
+          className="pointer-events-none absolute z-10 w-72 rounded-xl border border-line bg-elev p-3 text-xs leading-5"
           style={{
             left: Math.min(hover.x + 14, size.w - 300),
             top: Math.min(hover.y + 14, size.h - 150),

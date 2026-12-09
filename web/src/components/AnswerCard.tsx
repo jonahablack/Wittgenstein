@@ -36,7 +36,7 @@ function Cite({ n, run, pipeline }: { n: number; run: RunState; pipeline: Pipeli
         {n}
       </button>
       {hover && unit && (
-        <span className="absolute bottom-full left-1/2 z-20 mb-2 block w-80 -translate-x-1/2 rounded-xl border border-line bg-elev p-3 text-left text-xs leading-5 shadow-glow">
+        <span className="absolute bottom-full left-1/2 z-20 mb-2 block w-80 -translate-x-1/2 rounded-xl border border-line bg-elev p-3 text-left text-xs leading-5">
           <span className="mb-1 block truncate text-ink-3">{unit.location}</span>
           <span className="block text-ink-2">“{unit.preview}{unit.preview.length >= 140 ? "…" : ""}”</span>
           <span className="mt-1.5 block text-ink-4">Click to open it in the document</span>
@@ -93,7 +93,7 @@ function Sentence({
         </span>
       )}{" "}
       {hover && open.length > 0 && (
-        <span className="absolute top-full left-0 z-20 mt-1 block w-80 rounded-xl border border-look/40 bg-elev p-3 text-xs leading-5 shadow-glow">
+        <span className="absolute top-full left-0 z-20 mt-1 block w-80 rounded-xl border border-look/40 bg-elev p-3 text-xs leading-5">
           {open.map((f) => (
             <span key={f.flag_id} className="block text-ink-2">
               <span className="text-look">●</span> {f.title}
@@ -117,7 +117,7 @@ export function AnswerCard({ run, pipeline, compact = false }: { run: RunState; 
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className={cx("rounded-2xl border border-line bg-surface shadow-glow", compact ? "p-4" : "p-6 sm:p-7")}
+      className={cx(compact ? "py-2" : "py-4")}
     >
       <div className="mb-3 flex items-center gap-2 text-xs text-ink-3">
         <Quote className="size-3.5" />

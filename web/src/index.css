@@ -2,71 +2,80 @@
 
 /* Design tokens. Colors are CSS variables so light and dark share one set of utility
    names; channel colors are the same everywhere (answer chips, evidence field, ledger). */
+/* Design tokens. Light, paper-like by default; a quiet dark version for readers who prefer
+   dark. Accents are muted inks, not neon. Channel colors are the same everywhere (answer
+   chips, evidence field, ledger). */
 :root {
-  --bg: #07090d;
-  --bg-elev: #0d1118;
-  --surface: #111620;
-  --surface-2: #161c28;
-  --line: #222a38;
-  --line-soft: #1a2130;
-  --ink: #e8ecf4;
-  --ink-2: #b4bccb;
-  --ink-3: #7c8698;
-  --ink-4: #535c6d;
+  --bg: #fbfaf6;
+  --bg-elev: #ffffff;
+  --surface: #fbfaf6;
+  --surface-2: #f1efe8;
+  --line: #d9d5ca;
+  --line-soft: #e8e5dc;
+  --ink: #1c1b19;
+  --ink-2: #3e3c38;
+  --ink-3: #6b6862;
+  --ink-4: #95918a;
 
-  --kw: #f5b84a; /* keyword (lexical) search */
-  --mn: #4cc9f0; /* meaning (dense) search */
-  --both: #c7b8ff; /* found by both */
-  --facet: #f472b6; /* per-part search */
-  --pull: #34d399; /* pulled in by a follow-up */
-  --omit: #fb7185; /* left out for space */
+  --kw: #a66a00; /* keyword (lexical) search */
+  --mn: #1f5f8b; /* meaning (dense) search */
+  --both: #6a4fa3; /* found by both */
+  --facet: #a8326e; /* per-part search */
+  --pull: #2e7d4f; /* pulled in by a follow-up */
+  --omit: #b3392f; /* left out for space */
 
-  --look: #f59e0b; /* worth a look */
-  --handled: #34d399;
-  --info: #93a4c3;
+  --look: #a85d00; /* worth a look */
+  --handled: #2e7d4f;
+  --info: #5a6578;
 
-  --glow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  --glow: none;
 
   /* Chart series (About page), fixed order. Reference data-viz palette slots 1-3,
      validated all-pairs for colour-vision deficiency in both modes. */
-  --viz-1: #3987e5;
-  --viz-2: #d95926;
-  --viz-3: #199e70;
-  color-scheme: dark;
+  --viz-1: #2a78d6;
+  --viz-2: #eb6834;
+  --viz-3: #1baf7a;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f6f7fa;
-    --bg-elev: #ffffff;
-    --surface: #ffffff;
-    --surface-2: #f1f3f8;
-    --line: #dde2ec;
-    --line-soft: #e8ecf3;
-    --ink: #0f1420;
-    --ink-2: #3a4356;
-    --ink-3: #657088;
-    --ink-4: #8c95a8;
-    --kw: #c27c05;
-    --mn: #0784b3;
-    --both: #6d55d6;
-    --facet: #c2367f;
-    --pull: #0e9a6a;
-    --omit: #d23a52;
-    --look: #b86b00;
-    --handled: #0e9a6a;
-    --info: #55688c;
-    --glow: 0 0 0 1px rgba(15, 20, 32, 0.05), 0 10px 30px -14px rgba(15, 20, 32, 0.18);
-    --viz-1: #2a78d6;
-    --viz-2: #eb6834;
-    --viz-3: #1baf7a;
-    color-scheme: light;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614;
+    --bg-elev: #1d1d1b;
+    --surface: #161614;
+    --surface-2: #22221f;
+    --line: #3a3934;
+    --line-soft: #2a2a26;
+    --ink: #ecebe6;
+    --ink-2: #c6c4bd;
+    --ink-3: #93908a;
+    --ink-4: #6a6862;
+    --kw: #d9a54a;
+    --mn: #7fb0d6;
+    --both: #b3a2e0;
+    --facet: #d47aa8;
+    --pull: #6bbf8a;
+    --omit: #e0786e;
+    --look: #d9a04a;
+    --handled: #6bbf8a;
+    --info: #9aa4b5;
+    --viz-1: #3987e5;
+    --viz-2: #d95926;
+    --viz-3: #199e70;
+    color-scheme: dark;
   }
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Near-square corners everywhere: no soft cards or pills. */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
   --color-bg: var(--bg);
   --color-elev: var(--bg-elev);
   --color-surface: var(--surface);
@@ -99,21 +108,19 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
 
-/* A faint grid behind everything: the "instrument panel" feel without competing with content. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  letter-spacing: 0;
+}
+
+/* Plain page background (formerly a grid with a glow). */
 .bg-instrument {
-  background-image:
-    radial-gradient(1200px 600px at 50% -10%, color-mix(in oklab, var(--mn) 9%, transparent), transparent 70%),
-    linear-gradient(var(--line-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
-  background-size:
-    auto,
-    44px 44px,
-    44px 44px;
-  background-position: center;
+  background: var(--bg);
 }
 
 .num {

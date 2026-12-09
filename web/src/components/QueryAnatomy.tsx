@@ -78,7 +78,7 @@ export function QueryAnatomy({ analysis }: { analysis: QueryAnalysis }) {
               <Cpu className="size-3.5" /> About the search model
             </button>
             {modelOpen && (
-              <span className="absolute left-0 z-20 mt-2 block w-[min(26rem,85vw)] rounded-xl border border-line bg-elev p-4 text-xs leading-5 text-ink-2 shadow-glow">
+              <span className="absolute left-0 z-20 mt-2 block w-[min(26rem,85vw)] rounded-xl border border-line bg-elev p-4 text-xs leading-5 text-ink-2">
                 <span className="mb-2 block font-medium text-ink">{profile.model_identifier}</span>
                 <span className="mb-2 block text-ink-3">
                   Measured on this document by probing the model, not taken from its documentation:

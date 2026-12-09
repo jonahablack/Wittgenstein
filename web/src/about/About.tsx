@@ -75,9 +75,8 @@ export function About() {
           what matters without wading through false alarms.
         </p>
         <p>
-          In addition to misreads, we find that many wrong answers come from evidence that never reaches the model:
-          the passage the question needs is not retrieved, or is retrieved and then cut to fit the limit on how much
-          text the model receives, and the model answers anyway. Such
+          In addition to misreads, we find that many wrong answers come from evidence that doesn&rsquo;t fully reach
+          the model. Such
           answers often read well, but nothing in the document backs them. So before judging an answer, Wittgenstein
           also checks whether the evidence reached the model at all.{" "}
           <a href="/research.html" className="text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">

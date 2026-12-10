@@ -304,7 +304,9 @@ curl -X POST "$WITTGENSTEIN_URL/v1/check" \
   -H "Content-Type: application/json" -d @run.json
 ```
 
-  The same header works on `/v1/check/batch` and `/v1/audits`. A server never spends its
+  The same header works on `/v1/check/batch` and `/v1/audits`. It also runs the
+  meaning-level checks on Jev for that request, on your account, when the server has them
+  off (the hosted server does, to fit its memory). A server never spends its
   own TypeSafe key on this check unless its operator opts in. That holds even when the
   server has a key for its other checks. To opt in (for example, on your own deployment):
 

@@ -285,8 +285,11 @@ def _check_one(req: ExternalCheckRequest, typesafe_key: str | None = None) -> di
             embedder = _callback_embedder(req.embed_url, req.pipeline.embedding_model, req.embed_headers)
         except EmbedCallbackError as e:
             raise HTTPException(422 if "localhost" in str(e) else 502, str(e)) from e
+    from wittgenstein.live import nli
+
     try:
-        return {"api_version": API_VERSION, **check_external(req, corpus, embedder, typesafe_key=typesafe_key)}
+        with nli.caller_key(typesafe_key):
+            return {"api_version": API_VERSION, **check_external(req, corpus, embedder, typesafe_key=typesafe_key)}
     except EmbedCallbackError as e:
         raise HTTPException(502, str(e)) from e
     except GeneratorCallbackError as e:
@@ -301,7 +304,8 @@ def check(
     """Check an external RAG pipeline's run: send the question, the ranked candidates,
     which went into the prompt, and the answer. See live/external.py and
     docs/integration.md. `summary.needs_review` is the one field most callers need.
-    An X-TypeSafe-Key header runs the optional Jev sufficiency check on the caller's key."""
+    An X-TypeSafe-Key header runs the optional Jev checks (meaning-level and sufficiency) on
+    the caller's key."""
     quota.spend(request, check_cost(1, x_typesafe_key))
     return _check_one(req, x_typesafe_key)
 

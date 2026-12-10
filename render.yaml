@@ -2,10 +2,11 @@
 # one web service on Render's Python runtime that builds the web app and runs the engine,
 # which serves both. (The Dockerfile at the repo root builds the same thing as an image.)
 # Memory: about 650-700 MB with the meaning-level model loaded (measured in the Docker
-# image), more than the Starter plan's 512 MB. So the meaning-level checks run on TypeSafe's
-# hosted Jev model (WITTGENSTEIN_NLI=jev, with TYPESAFE_API_KEY): nothing loaded in memory
-# (465 MB peak), and users are told their passages go to TypeSafe for that check. To run
-# them locally instead, remove WITTGENSTEIN_NLI on a plan with 1 GB or more.
+# image), more than the Starter plan's 512 MB. So the meaning-level checks are off here
+# (WITTGENSTEIN_NLI=off) and the server pays for no TypeSafe calls. API callers who send
+# their own key (X-TypeSafe-Key) get them on TypeSafe's Jev, plus Jev's sufficiency check,
+# billed to that key. To run them locally instead, remove WITTGENSTEIN_NLI on a plan with
+# 1 GB or more.
 services:
   - type: web
     name: Wittgenstein
@@ -19,8 +20,7 @@ services:
       && cd web && npm ci --no-audit --no-fund && npm run build
       && cd ../engine && uv sync --frozen --extra openai
       && uv run --no-sync python -c "from wittgenstein.live.nlp import nlp; nlp();
-      from wittgenstein.live.embedding import get_embedder; get_embedder();
-      from wittgenstein.live import nli; nli.model()"
+      from wittgenstein.live.embedding import get_embedder; get_embedder()"
 
     startCommand: cd engine && uv run --no-sync uvicorn wittgenstein.api.app:app --host 0.0.0.0 --port $PORT
     envVars:
@@ -31,16 +31,11 @@ services:
       # Models downloaded at build time must stay inside the project folder to exist at runtime.
       - key: HF_HOME
         value: /opt/render/project/src/engine/.cache/hf
-      # Meaning-level checks on TypeSafe's Jev (fits 512 MB); shown to users in the app and API.
+      # Meaning-level checks off (the local model doesn't fit 512 MB); shown to users in the app
+      # and API. Callers can turn them on per request with their own TypeSafe key.
       - key: WITTGENSTEIN_NLI
-        value: "jev"
-      - key: TYPESAFE_API_KEY
-        sync: false
-      # Demo: let the site's key pay for the Jev "did the passages contain the answer?" check on
-      # /v1/check. Remove to make callers send their own key (X-TypeSafe-Key header).
-      - key: WITTGENSTEIN_EVIDENCE_JEV
-        value: "on"
-      # Free-use limits on anything paid for with the keys above (engine api/quota.py): per person
+        value: "off"
+      # Free-use limits on anything paid for with server keys (engine api/quota.py): per person
       # (client IP) and for the whole server, per UTC day. These are also the defaults when unset.
       # With WITTGENSTEIN_API_KEYS set, keyed (paid) callers are unlimited and keyless callers stay
       # on this free tier.

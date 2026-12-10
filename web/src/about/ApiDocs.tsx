@@ -119,17 +119,17 @@ export function ApiDocs() {
             </tr>
             <tr className="border-t border-line-soft align-top">
               <td className="px-4 py-2 text-ink">Where your text goes</td>
-              <td className="px-4 py-2">To our server. Meaning checks there run on TypeSafe’s Jev, so passages and answer sentences also go to TypeSafe.</td>
+              <td className="px-4 py-2">To our server and nowhere else. If you send your own TypeSafe key, the passages and answer sentences also go to TypeSafe.</td>
               <td className="px-4 py-2">Nowhere. Everything runs on your machine unless you turn on Jev yourself.</td>
             </tr>
             <tr className="border-t border-line-soft align-top">
               <td className="px-4 py-2 text-ink">Meaning checks (contradiction, paraphrase)</td>
-              <td className="px-4 py-2">TypeSafe’s Jev, a hosted model.</td>
+              <td className="px-4 py-2">Off, because the model doesn’t fit on our server. Send your own TypeSafe key and they run on TypeSafe’s Jev, billed to you.</td>
               <td className="px-4 py-2">A small language-inference model on your machine (nli-deberta-v3-xsmall, about 280 MB of memory, downloaded once). Set <code className="num">WITTGENSTEIN_NLI=jev</code> to use Jev instead.</td>
             </tr>
             <tr className="border-t border-line-soft align-top">
               <td className="px-4 py-2 text-ink">Did the evidence reach the model?</td>
-              <td className="px-4 py-2">The free check for passages too long to fit. Jev’s sufficiency check runs if you send your own TypeSafe key.</td>
+              <td className="px-4 py-2">The free check for passages too long to fit. With your TypeSafe key, Jev also reads the passages and judges whether they hold what the question needs.</td>
               <td className="px-4 py-2">The same free check. Jev’s sufficiency check runs if you set <code className="num">WITTGENSTEIN_EVIDENCE_JEV=on</code> with your TypeSafe key. Nothing local replaces it.</td>
             </tr>
             <tr className="border-t border-line-soft align-top">
@@ -139,12 +139,25 @@ export function ApiDocs() {
             </tr>
             <tr className="border-t border-line-soft align-top">
               <td className="px-4 py-2 text-ink">Limits</td>
-              <td className="px-4 py-2">A few free checks a day per person, unlimited with an API key.</td>
+              <td className="px-4 py-2">No daily limit on checks. Our server pays for nothing, and TypeSafe bills your key directly.</td>
               <td className="px-4 py-2">None.</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p className="mt-4 text-ink-2">
+        <span className="text-ink">Adding a TypeSafe key.</span> Jev is optional in both, and turning it on should make
+        the checks more thorough. On the hosted API it adds the meaning checks, which are otherwise off. In both it adds
+        the sufficiency check, which nothing local replaces. In our study that check caught more than half of the
+        retrieval failures that looked fine from the search results alone, while flagging about 1 answer in 20. On the
+        hosted API, send the key with each request in an <code className="num">X-TypeSafe-Key</code> header. It is used
+        for that call only and never stored. In the library, set <code className="num">TYPESAFE_API_KEY</code> along
+        with the settings above. Get a key at console.typesafe.ai. Jev costs about $0.04 per million input tokens.
+      </p>
+      <Code lang="bash">{`curl -X POST ${BASE}/v1/check \\
+  -H "content-type: application/json" \\
+  -H "X-TypeSafe-Key: $TYPESAFE_API_KEY" \\
+  -d @run.json`}</Code>
       <p className="mt-3 text-sm text-ink-3">
         The retrieval-risk estimate described in the research is fitted on study data and is not part of the public
         release, so neither the hosted API nor the library runs it yet. Every report says which checks ran.

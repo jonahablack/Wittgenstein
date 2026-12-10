@@ -27,11 +27,15 @@ part.
 
 from __future__ import annotations
 
+import contextvars
+import hashlib
 import json
 import os
 import platform
 import re
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import numpy as np
@@ -48,6 +52,13 @@ MAX_VARIANTS = 6
 _LOCK = threading.Lock()
 _MODEL: _Model | _JevModel | None = None
 _LOAD_ERROR: str | None = None
+
+# A caller's own TypeSafe key (the X-TypeSafe-Key header on a hosted server) runs the
+# meaning-level checks on Jev for that request only, billed to the caller, even where the
+# server has them off. Never stored beyond a bounded in-memory client per key.
+_CALLER_KEY: contextvars.ContextVar[str | None] = contextvars.ContextVar("wittgenstein_nli_key", default=None)
+_CALLER_ERROR: contextvars.ContextVar[str | None] = contextvars.ContextVar("wittgenstein_nli_error", default=None)
+_CALLER_MODELS: dict[str, _JevModel] = {}
 
 
 @dataclass(frozen=True)
@@ -109,25 +120,45 @@ class _Model:
 
 #: Shown wherever meaning-level checks would have run, when a server turns them off.
 DISABLED_NOTE = (
-    "Meaning-level checks (contradiction and paraphrase judged by a language-inference model) are "
-    "temporarily turned off on this server to fit its memory. All other checks run. They run in the "
-    "installed version (pip install wittgenstein-rag) and will be on in production."
+    "Meaning-level checks (whether the answer contradicts or rewords its source) are off on this "
+    "server. All other checks run. To turn them on, send your own TypeSafe key with API requests "
+    "(X-TypeSafe-Key header), or install the library (pip install wittgenstein-rag), which runs them "
+    "on your computer."
 )
+
+
+@contextmanager
+def caller_key(key: str | None) -> Iterator[None]:
+    """Run the meaning-level checks inside this block on Jev with the caller's key."""
+    token = _CALLER_KEY.set((key or "").strip() or None)
+    err = _CALLER_ERROR.set(None)
+    try:
+        yield
+    finally:
+        _CALLER_ERROR.reset(err)
+        _CALLER_KEY.reset(token)
 
 
 def disabled() -> bool:
     """WITTGENSTEIN_NLI=off: never load the model (a small hosted demo server; the model
     needs about 280 MB). Reported as turned off, never as a passed check."""
+    if _CALLER_KEY.get():
+        return False
     return os.environ.get("WITTGENSTEIN_NLI", "").strip().lower() in {"off", "0", "false", "no"}
 
 
 def backend() -> str:
     """"jev" (TypeSafe's hosted model) or "local" (the ONNX model above)."""
+    if _CALLER_KEY.get():
+        return "jev"
     return "jev" if os.environ.get("WITTGENSTEIN_NLI", "").strip().lower() == "jev" else "local"
 
 
 def identifier() -> str:
     """Which model makes the meaning-level judgments, as shown on flags."""
+    if _CALLER_KEY.get():
+        m = _CALLER_MODELS.get(_key_id(_CALLER_KEY.get() or ""))
+        return m.identifier if m is not None else JEV_MODEL_LABEL
     return _MODEL.identifier if _MODEL is not None else (JEV_MODEL_LABEL if backend() == "jev" else REPO)
 
 
@@ -140,8 +171,16 @@ JEV_NOTE = (
 )
 
 
+CALLER_JEV_NOTE = (
+    "Meaning-level checks (contradiction and paraphrase) ran on TypeSafe's Jev with your TypeSafe key, "
+    "so the passages and answer sentences they compare were sent to TypeSafe."
+)
+
+
 def note() -> str | None:
     """What a user should know about how meaning-level checks run here, if anything."""
+    if _CALLER_KEY.get():
+        return CALLER_JEV_NOTE
     return DISABLED_NOTE if disabled() else JEV_NOTE if backend() == "jev" else None
 
 
@@ -180,10 +219,10 @@ _JEV_CRITERIA = {
 
 
 class _JevModel:
-    def __init__(self) -> None:
+    def __init__(self, key: str | None = None) -> None:
         import httpx
 
-        key = os.environ.get("TYPESAFE_API_KEY", "").strip()
+        key = (key or os.environ.get("TYPESAFE_API_KEY", "")).strip()
         if not key:
             raise RuntimeError("WITTGENSTEIN_NLI=jev needs TYPESAFE_API_KEY")
         self._client = httpx.Client(
@@ -254,9 +293,15 @@ def _probs_many(m: _Model | _JevModel, pairs: list[tuple[str, str]]) -> list[dic
     try:
         out = m.probs_many(pairs)
     except Exception as e:  # noqa: BLE001
-        _LOAD_ERROR = f"Meaning-level checks couldn't reach {identifier()}: {type(e).__name__}"
+        msg = f"Meaning-level checks couldn't reach {identifier()}: {type(e).__name__}"
+        if _CALLER_KEY.get():
+            _CALLER_ERROR.set(msg)  # the caller's key failing says nothing about the server's
+        else:
+            _LOAD_ERROR = msg
         return None
-    if isinstance(m, _JevModel):
+    if _CALLER_KEY.get():
+        _CALLER_ERROR.set(None)
+    elif isinstance(m, _JevModel):
         _LOAD_ERROR = None  # a passing outage shouldn't be reported once Jev answers again
     return out
 
@@ -265,6 +310,15 @@ def model() -> _Model | _JevModel | None:
     """The shared model, or None if it can't be loaded (e.g. offline on first use) or is
     turned off on this server."""
     global _MODEL, _LOAD_ERROR
+    key = _CALLER_KEY.get()
+    if key:
+        kid = _key_id(key)
+        with _LOCK:
+            if kid not in _CALLER_MODELS:
+                if len(_CALLER_MODELS) >= 32:
+                    _CALLER_MODELS.clear()
+                _CALLER_MODELS[kid] = _JevModel(key)
+            return _CALLER_MODELS[kid]
     if disabled():
         return None
     with _LOCK:
@@ -276,7 +330,13 @@ def model() -> _Model | _JevModel | None:
         return _MODEL
 
 
+def _key_id(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
 def load_error() -> str | None:
+    if _CALLER_KEY.get():
+        return _CALLER_ERROR.get()
     return DISABLED_NOTE if disabled() else _LOAD_ERROR
 
 

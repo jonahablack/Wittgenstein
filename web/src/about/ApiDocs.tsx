@@ -314,7 +314,7 @@ def generate(body: dict):
       <p className="mt-3 text-ink-2">
         A one-file client with no dependencies:{" "}
         <a
-          href="https://github.com/jonah410/Wittgenstein/blob/Cosmos/clients/python/wittgenstein_check.py"
+          href="https://github.com/jonahablack/Wittgenstein/blob/Cosmos/clients/python/wittgenstein_check.py"
           target="_blank"
           rel="noreferrer"
           className="num text-mn hover:underline"

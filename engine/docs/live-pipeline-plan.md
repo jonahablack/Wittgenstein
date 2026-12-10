@@ -1,6 +1,6 @@
 # Phase 1: the self-aware live pipeline (plan)
 
-Written 2026-11-04, before any Phase 1 code. Branch `Cosmos` of `jonah410/Wittgenstein`.
+Written 2026-11-04, before any Phase 1 code. Branch `Cosmos` of `jonahablack/Wittgenstein` (formerly `jonah410/Wittgenstein`).
 Phase 2 (adaptation to corpus type and to the user) is out of scope here except where a
 Phase 1 decision must leave room for it (§11).
 

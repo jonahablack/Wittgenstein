@@ -47,7 +47,7 @@ export function QueryAnatomy({ analysis }: { analysis: QueryAnalysis }) {
   const constraints = analysis.constraints.filter((c) => c.kind !== "modality");
 
   return (
-    <div className="mx-auto max-w-3xl px-1">
+    <div className="px-1">
       <p className="text-[15px] leading-8 text-ink-2">
         {runs.map((r, i) => (
           <span

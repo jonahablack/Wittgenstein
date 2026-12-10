@@ -1,5 +1,6 @@
 import { ArrowUp, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { cx } from "../lib";
 import { useApp } from "../store";
 import { ModelCapacity } from "./ModelCapacity";
 import { ServerNotice } from "./ServerNotice";
@@ -76,15 +77,20 @@ export function AskBar() {
   };
 
   const examples = EXAMPLES[corpusId ?? ""] ?? [];
+  // Once a question is asked the bar becomes one line, as wide as the results below it.
+  const compact = !!run;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className={compact ? "" : "mx-auto max-w-3xl"}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
-        className="group relative border-b-2 border-ink-3 transition focus-within:border-ink"
+        className={cx(
+          "group relative border-b-2 border-ink-3 transition focus-within:border-ink",
+          compact && "flex items-end gap-3",
+        )}
       >
         <textarea
           ref={ref}
@@ -102,13 +108,21 @@ export function AskBar() {
           }}
           placeholder={ready ? `Ask about ${corpus?.title}…` : "Preparing the document…"}
           aria-label="Your question"
-          className="block w-full resize-none bg-transparent px-1 pt-4 pb-12 text-[15px] leading-6 text-ink placeholder:text-ink-4 focus:outline-none"
+          className={cx(
+            "block w-full resize-none bg-transparent px-1 text-ink placeholder:text-ink-4 focus:outline-none",
+            compact ? "min-w-0 flex-1 py-2.5 text-[17px] leading-7" : "pt-4 pb-12 text-[15px] leading-6",
+          )}
         />
-        <div className="absolute inset-x-3 bottom-2.5 flex items-center gap-2">
+        <div
+          className={cx(
+            "flex items-center gap-2",
+            compact ? "shrink-0 pb-2" : "absolute inset-x-3 bottom-2.5",
+          )}
+        >
           <select
             value={corpusId ?? ""}
             onChange={(e) => setCorpus(e.target.value)}
-            className="h-8 max-w-[44%] truncate rounded-md border border-line-soft bg-surface-2 px-2 text-xs text-ink-2 sm:hidden"
+            className={cx("h-8 max-w-[44%] truncate rounded-md border border-line-soft bg-surface-2 px-2 text-xs text-ink-2 sm:hidden", compact && "hidden")}
             aria-label="Document"
           >
             {corpora.map((c) => (
@@ -120,7 +134,7 @@ export function AskBar() {
           <select
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
-            className="h-8 max-w-[34%] truncate rounded-md border border-line-soft bg-surface-2 px-2 text-xs text-ink-2 sm:hidden"
+            className={cx("h-8 max-w-[34%] truncate rounded-md border border-line-soft bg-surface-2 px-2 text-xs text-ink-2 sm:hidden", compact && "hidden")}
             aria-label="Answer style"
           >
             {Object.entries(providers).map(([name, ok]) => (
@@ -143,7 +157,7 @@ export function AskBar() {
               Test the model
             </label>
           )}
-          <span className="hidden text-xs text-ink-4 sm:block">
+          <span className={cx("hidden text-xs text-ink-4", !compact && "sm:block")}>
             {corpus?.units ? `${corpus.units.toLocaleString()} passages` : ""}
           </span>
           <button
@@ -158,7 +172,7 @@ export function AskBar() {
         </div>
       </form>
       {provider !== "extractive" && providers[provider] && <ModelCapacity provider={provider} />}
-      <ServerNotice className="mt-2 px-1" />
+      {!compact && <ServerNotice className="mt-2 px-1" />}
       {hint && (
         <p role="status" className="mt-2 px-1 text-sm text-look">
           {hint}

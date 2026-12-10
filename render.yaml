@@ -40,6 +40,14 @@ services:
       # /v1/check. Remove to make callers send their own key (X-TypeSafe-Key header).
       - key: WITTGENSTEIN_EVIDENCE_JEV
         value: "on"
+      # Free-use limits on anything paid for with the keys above (engine api/quota.py): per person
+      # (client IP) and for the whole server, per UTC day. These are also the defaults when unset.
+      # With WITTGENSTEIN_API_KEYS set, keyed (paid) callers are unlimited and keyless callers stay
+      # on this free tier.
+      - key: WITTGENSTEIN_FREE_PER_DAY
+        value: "20"
+      - key: WITTGENSTEIN_SERVER_PER_DAY
+        value: "500"
       # Optional, set in the dashboard: language-model answers, and keys for the public /v1 API.
       - key: OPENAI_API_KEY
         sync: false

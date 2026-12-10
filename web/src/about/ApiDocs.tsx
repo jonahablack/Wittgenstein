@@ -300,6 +300,15 @@ def embed(body: dict):
 def generate(body: dict):
     context = "\\n\\n".join(f"[{p['n']}] {p['text']}" for p in body["passages"])
     return {"answer": your_llm(question=body["question"], context=context)}`}</Code>
+      <p className="mt-4 text-ink-2">
+        <span className="text-ink">Measure how many passages your model handles.</span> With a generator callback,{" "}
+        <code className="num text-ink">POST /v1/generator-profile</code> with{" "}
+        <code className="num text-ink">{`{"generator_url": ..., "model": "<pipeline.llm>"}`}</code> asks your model 60
+        fictional questions with look-alike passages at 2, 4, 8 and 12 passages and grades each answer. Afterwards,
+        any <code className="num text-ink">/v1/check</code> whose prompt held more passages than your model was
+        measured to use reliably gets a note, with the measured curve as evidence. The generations run on your model
+        and your key. Installed locally, <code className="num text-ink">wittgenstein measure-model</code> does the same.
+      </p>
 
       <H2 id="python">Python</H2>
       <p className="mt-3 text-ink-2">
@@ -341,7 +350,13 @@ report = check(BASE, query=question, candidates=cands, context_ids=used, answer=
           checks work in any domain.
         </li>
         <li>A flag means a person should look, not that the answer is wrong. Correct paraphrases are sometimes flagged.</li>
-        <li>Each call is independent; nothing is stored.</li>
+        <li>Each call is independent; nothing you send is stored.</li>
+        <li>
+          On this server, checks are paid for with the operator&rsquo;s own API keys, so each person gets a small number
+          of free checks a day (a 429 response says when it resets). With an API key there is no daily limit. Installed
+          on your own machine (<code className="num text-ink">pip install wittgenstein-rag</code>) there is no limit
+          at all, because it uses your keys or none.
+        </li>
       </ul>
     </article>
   );

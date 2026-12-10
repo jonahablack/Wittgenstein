@@ -16,6 +16,7 @@
 
 Integration endpoints require an API key when the server sets WITTGENSTEIN_API_KEYS
 (comma-separated): send it as `Authorization: Bearer <key>` or `X-API-Key: <key>`.
+Requests that spend the server's own API keys have a free daily limit (api/quota.py).
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Reque
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
+from wittgenstein.api.quota import check_cost, quota, run_cost
 from wittgenstein.core.enums import LiveEventType
 from wittgenstein.live.audit_log import audit_log
 from wittgenstein.live.embedding import (
@@ -59,13 +61,21 @@ def require_api_key(
     authorization: str | None = Header(default=None),
     x_api_key: str | None = Header(default=None),
 ) -> None:
-    """No-op unless WITTGENSTEIN_API_KEYS is set; then one of its keys is required."""
+    _check_key(authorization, x_api_key, allow_free=True)
+
+
+def _check_key(authorization: str | None, x_api_key: str | None, *, allow_free: bool) -> None:
+    """No-op unless WITTGENSTEIN_API_KEYS is set; then one of its keys is required, except
+    that with WITTGENSTEIN_FREE_PER_DAY also set, a request with no key at all is let
+    through on the free tier, which api/quota.py limits. A wrong key is always refused."""
     keys = [k.strip() for k in os.environ.get("WITTGENSTEIN_API_KEYS", "").split(",") if k.strip()]
     if not keys:
         return
     given = x_api_key or (
         authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else None
     )
+    if not given and allow_free and os.environ.get("WITTGENSTEIN_FREE_PER_DAY", "").strip() not in {"", "0"}:
+        return
     if not given or not any(hmac.compare_digest(given, k) for k in keys):
         raise HTTPException(401, "A valid API key is required (Authorization: Bearer <key> or X-API-Key).")
 
@@ -81,7 +91,7 @@ def local_or_keyed(
     """The audit feed holds a user's own pipeline traffic. Without API keys configured it
     is served only to this machine; with keys, a valid key is required."""
     if os.environ.get("WITTGENSTEIN_API_KEYS", "").strip():
-        require_api_key(authorization, x_api_key)
+        _check_key(authorization, x_api_key, allow_free=False)
         return
     host = request.client.host if request.client else ""
     if host not in _LOCAL_HOSTS:
@@ -194,7 +204,7 @@ class RunRequest(BaseModel):
 
 
 @router.post("/runs")
-async def start_run(req: RunRequest) -> EventSourceResponse:
+async def start_run(req: RunRequest, request: Request) -> EventSourceResponse:
     rec = _record(req.corpus_id)
     if rec.status != "ready" or rec.corpus is None:
         raise HTTPException(
@@ -207,6 +217,7 @@ async def start_run(req: RunRequest) -> EventSourceResponse:
         raise HTTPException(422, f"Unknown provider {req.provider!r}")
     if not available_providers().get(req.provider):
         raise HTTPException(422, f"Provider {req.provider!r} isn't configured on this server.")
+    quota.spend(request, run_cost(req.provider, req.counterfactual))
 
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue[LiveEvent | None] = asyncio.Queue()
@@ -280,11 +291,14 @@ def _check_one(req: ExternalCheckRequest, typesafe_key: str | None = None) -> di
 
 @router.post("/check", dependencies=[Depends(require_api_key)])
 @v1.post("/check", dependencies=[Depends(require_api_key)])
-def check(req: ExternalCheckRequest, x_typesafe_key: str | None = Header(default=None)) -> dict[str, Any]:
+def check(
+    req: ExternalCheckRequest, request: Request, x_typesafe_key: str | None = Header(default=None)
+) -> dict[str, Any]:
     """Check an external RAG pipeline's run: send the question, the ranked candidates,
     which went into the prompt, and the answer. See live/external.py and
     docs/integration.md. `summary.needs_review` is the one field most callers need.
     An X-TypeSafe-Key header runs the optional Jev sufficiency check on the caller's key."""
+    quota.spend(request, check_cost(1, x_typesafe_key))
     return _check_one(req, x_typesafe_key)
 
 
@@ -311,9 +325,10 @@ class AdmissionsCheckRequest(BaseModel):
 
 @router.post("/admissions/check", dependencies=[Depends(require_api_key)])
 @v1.post("/admissions/check", dependencies=[Depends(require_api_key)])
-def admissions_check(req: AdmissionsCheckRequest) -> dict[str, Any]:
+def admissions_check(req: AdmissionsCheckRequest, request: Request) -> dict[str, Any]:
     """Check an AI summary of one application against the application itself
     (wittgenstein/admissions.py). Flags go to a person; nothing is scored or decided."""
+    quota.spend(request, check_cost(1, None))
     from wittgenstein.admissions import check_summary, sections
 
     refs = [r for r, _ in sections(req.documents)]
@@ -334,9 +349,12 @@ class BatchRequest(BaseModel):
 
 @router.post("/check/batch", dependencies=[Depends(require_api_key)])
 @v1.post("/check/batch", dependencies=[Depends(require_api_key)])
-def check_batch(req: BatchRequest, x_typesafe_key: str | None = Header(default=None)) -> dict[str, Any]:
+def check_batch(
+    req: BatchRequest, request: Request, x_typesafe_key: str | None = Header(default=None)
+) -> dict[str, Any]:
     """Several checks in one call, in order. One item's failure doesn't fail the batch:
     it comes back as {"error": {"status", "detail"}} in its place."""
+    quota.spend(request, check_cost(len(req.items), x_typesafe_key))
     results: list[dict[str, Any]] = []
     for item in req.items:
         try:

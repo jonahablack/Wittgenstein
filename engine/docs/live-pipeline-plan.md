@@ -463,3 +463,15 @@ Added 2026-12-09 (the evidence checks in the demo, and what was not added):
   which breaks exact-span "Show me" checking. Risk-tiered review already exists ("Worth a
   look" / "Handled" / "Good to know", sorted by severity).
 - 717 tests passing (full suite).
+
+Added 2026-12-09 (free-use limits, ask bar):
+- Free-use limits (api/quota.py): the public site spends the operator's OpenAI and TypeSafe
+  keys on demo questions and on /v1/check, /v1/check/batch and /v1/admissions/check, which
+  were open. Those requests now count against 20 units a day per caller and 500 a day for the
+  server (env-configurable; in memory). Keyed callers (WITTGENSTEIN_API_KEYS, the paid plan)
+  and local requests are exempt; nothing is counted when no server key is spent. The proxy
+  and model measurement were already local-only.
+- Ask bar: after a question it becomes one full-width line aligned with the results; the
+  server notice shows only before the first question.
+- API page documents POST /v1/generator-profile (measuring how many passages a model uses).
+- 724 tests passing (full suite).

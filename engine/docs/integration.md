@@ -21,6 +21,17 @@ place without failing the batch.
 endpoints require one: `Authorization: Bearer <key>` or `X-API-Key: <key>`. Unset (local
 use), they're open.
 
+**Free-use limits.** A request that spends the server operator's own keys (an OpenAI or
+Anthropic key for answers, a TypeSafe key for meaning-level checks) counts against two daily
+limits: `WITTGENSTEIN_FREE_PER_DAY` per caller (client IP, default 20) and
+`WITTGENSTEIN_SERVER_PER_DAY` for the whole server (default 500), reset at midnight UTC and
+on restart. A check is 1 unit per item; a demo question is 1 (3 with "Test the model").
+Past a limit the response is 429. Keyed callers and requests from the server's own machine
+are not limited, and nothing is counted when no server key is spent (the installed version,
+or a check that uses only the caller's callbacks and `X-TypeSafe-Key`). With both
+`WITTGENSTEIN_API_KEYS` and `WITTGENSTEIN_FREE_PER_DAY` set, keyless requests are let
+through on the free tier instead of refused.
+
 ## Running it locally, beside your app
 
 ```bash

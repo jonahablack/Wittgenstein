@@ -68,7 +68,7 @@ export function App() {
                   </p>
                 </motion.section>
             )}
-            <motion.div layout="position" transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }} className={run ? "pt-6" : ""}>
+            <motion.div layout="position" transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }} className={run ? "pt-8" : ""}>
               <AskBar />
             </motion.div>
             {run && (

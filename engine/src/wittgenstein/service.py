@@ -302,6 +302,10 @@ try:
     import _wittgenstein_monitor as _wm
 
     _hooked = _wm.instrument()
+    # Tell the server this program is running (shown live in `wittgenstein watch`). The
+    # program may announce again with its pipeline; the same name keeps the same entry.
+    if _os.environ.get("WITTGENSTEIN_RUN_PID") == str(_os.getppid()):
+        _wm.announce(frameworks=_hooked or None)
     if _os.environ.get("WITTGENSTEIN_VERBOSE"):
         print("wittgenstein: hooked", _hooked or "nothing (no LangChain or LlamaIndex found)", file=_sys.stderr)
 except Exception as _e:  # never stop the program from starting
@@ -341,6 +345,8 @@ def run(command: list[str], source: str | None = None) -> int:
     env["PYTHONPATH"] = d + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     env.setdefault("WITTGENSTEIN_URL", url())
     env.setdefault("WITTGENSTEIN_SOURCE", source or Path(command[-1]).name)
+    # Only the program started here announces itself, not every Python it starts in turn.
+    env["WITTGENSTEIN_RUN_PID"] = str(os.getpid())
     return subprocess.call(command, env=env)  # noqa: S603 -- the user's own command
 
 

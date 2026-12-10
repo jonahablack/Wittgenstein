@@ -80,3 +80,11 @@ export function groupFlags(flags: AwarenessFlag[]) {
 }
 
 export const cx = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(" ");
+
+/** "Whether the cited passage says this." -> "Check whether the cited passage says this." */
+const IMPERATIVE = /^(search|read|confirm|compare|look|open|ask|verify|use|add|raise|increase|set|turn|try|re-?run|check|find|see|make)\b/i;
+export function checkSentence(what: string): string {
+  const t = what.trim();
+  if (!t || IMPERATIVE.test(t)) return t;
+  return `Check ${t.charAt(0).toLowerCase()}${t.slice(1)}`;
+}

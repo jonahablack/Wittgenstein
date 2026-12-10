@@ -174,11 +174,11 @@ def main() -> None:
         (d / "meta.json").write_text(json.dumps({"title": spec["title"], "license": spec["license"]}, indent=2))
 
     for folder, labels, title in [
-        ("fda-labels", FDA_LABELS, "FDA drug labels: metformin, warfarin, amoxicillin"),
+        ("fda-labels", FDA_LABELS, "FDA drug labels for metformin, warfarin and amoxicillin"),
         (
             "fda-labels-heldout",
             FDA_LABELS_HELDOUT,
-            "FDA drug labels (held out): lisinopril, atorvastatin, levothyroxine",
+            "FDA drug labels held out for evaluation (lisinopril, atorvastatin, levothyroxine)",
         ),
     ]:
         d = ROOT / folder

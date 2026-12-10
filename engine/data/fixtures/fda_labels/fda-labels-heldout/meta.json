@@ -1,5 +1,5 @@
 {
-  "title": "FDA drug labels (held out): lisinopril, atorvastatin, levothyroxine",
+  "title": "FDA drug labels held out for evaluation (lisinopril, atorvastatin, levothyroxine)",
   "license": "US government works (openFDA), public domain. Demo only; not for clinical use.",
   "set_ids": {
     "lisinopril": "0e6364a4-6d66-4151-8197-d45e2a762895",

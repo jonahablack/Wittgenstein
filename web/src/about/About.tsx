@@ -116,7 +116,7 @@ export function About() {
         </a>
         .
       </p>
-      <p>Or run it on your own machine, as its own process beside the RAG app you already have:</p>
+      <p>Or run it on your own machine, as its own process beside the RAG app you already have.</p>
       <pre className="num overflow-x-auto bg-surface-2 p-4 text-[13px] leading-relaxed text-ink">
         {`pip install wittgenstein-rag
 wittgenstein start`}

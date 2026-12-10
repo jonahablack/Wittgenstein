@@ -214,7 +214,7 @@ def note_generator_capacity(sel: Any, info: Any, out: FlagCollector) -> None:
         stage="select",
         severity=FlagSeverity.INFO,
         disposition=FlagDisposition.INFORMATIONAL,
-        title=f"More passages than this model reliably uses ({n}; measured reliable: {cap})",
+        title=f"More passages than this model reliably uses ({n}, against a measured {cap})",
         observation=evidence,
         why_it_matters="A model given more text than it handles well is more likely to answer from a passage "
         "that only looks like the answer. Worth keeping in mind when reading this answer.",

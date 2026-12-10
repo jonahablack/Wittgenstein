@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import atexit
+import contextlib
 import json
 import logging
 import os
 import queue
 import re
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Sequence
@@ -167,6 +169,16 @@ def record(
         body["context_ids"] = [i for i in ctx_ids if any(c["id"] == i for c in body["candidates"])]
     if answer:
         body["answer"] = answer[:20_000]
+    if _app["info"] is not None:
+        # Live view on: queue the audit behind this app's events, so the watcher sees
+        # "answered" before "checking".
+        with contextlib.suppress(queue.Full):
+            _events.put_nowait(("__audit__", "", body))
+        return
+    _enqueue_audit(body)
+
+
+def _enqueue_audit(body: dict[str, Any]) -> None:
     try:
         _queue.put_nowait(body)
     except queue.Full:
@@ -189,6 +201,10 @@ def _candidates(items: Sequence[Any]) -> list[dict[str, Any]]:
         c: dict[str, Any] = {"id": cid, "text": text[:MAX_TEXT]}
         if isinstance(score, int | float):
             c["score"] = float(score)
+        if isinstance(item, dict):
+            for key in ("document_id", "location"):
+                if item.get(key) is not None:
+                    c[key] = str(item[key])[:200]
         out.append(c)
     return out
 
@@ -215,3 +231,118 @@ def _unpack(item: Any) -> tuple[str, str | None, Any]:
 
 def _str(x: Any) -> str | None:
     return None if x is None else str(x)
+
+
+# --- live view: the app announces itself and reports what it is doing ----------------------
+# `wittgenstein watch` shows connected apps, their pipelines, and each step of a question as
+# it happens. These calls are optional; record() alone still fills the audit feed.
+
+_app: dict[str, Any] = {"id": None, "info": None}
+_events: queue.Queue[tuple[str, str, dict[str, Any]] | None] = queue.Queue(maxsize=1000)
+_live_thread: threading.Thread | None = None
+HEARTBEAT_SECONDS = 5.0
+
+
+def _send(path: str, body: dict[str, Any], timeout: float = 3.0) -> dict[str, Any]:
+    headers = {"content-type": "application/json"}
+    if _settings.api_key:
+        headers["authorization"] = f"Bearer {_settings.api_key}"
+    req = urllib.request.Request(
+        _settings.url.rstrip("/") + path, data=json.dumps(body).encode(), headers=headers, method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def _announce_now() -> bool:
+    try:
+        _app["id"] = _send("/v1/apps", _app["info"])["app_id"]
+        return True
+    except Exception:  # noqa: BLE001 -- the live view must never break the app
+        _app["id"] = None
+        return False
+
+
+def announce(
+    *,
+    source: str | None = None,
+    description: str | None = None,
+    pipeline: dict[str, Any] | None = None,
+    documents: Sequence[dict[str, Any] | str] | None = None,
+    passages: int | None = None,
+    frameworks: Sequence[str] | None = None,
+) -> str | None:
+    """Tell the server this app is running and what its pipeline is. Returns the app id, or
+    None if the server can't be reached (the app carries on; it retries on the next event).
+
+    pipeline: free-form, e.g. {"retriever": "lexical", "chunking": "...", "top_k": 5,
+      "token_budget": 800, "llm": "gpt-4o-mini"}.
+    documents: names, or dicts like {"name": "metformin.md", "words": 5200}.
+    """
+    global _live_thread
+    if source:
+        _settings.source = source
+    docs = [{"name": d} if isinstance(d, str) else dict(d) for d in (documents or [])]
+    info: dict[str, Any] = {
+        "source": _settings.source or "app",
+        "description": description,
+        "pipeline": pipeline,
+        "documents": docs or None,
+        "passages": passages,
+        "pid": os.getpid(),
+        "frameworks": list(frameworks) if frameworks else None,
+    }
+    if _app["id"] is not None:
+        info["replaces"] = _app["id"]
+    _app["info"] = {k: v for k, v in info.items() if v is not None}
+    ok = _announce_now()
+    _app["info"].pop("replaces", None)
+    with _worker_lock:
+        if _live_thread is None or not _live_thread.is_alive():
+            _live_thread = threading.Thread(target=_live_loop, name="wittgenstein-live", daemon=True)
+            _live_thread.start()
+            atexit.register(_stopped)
+    return _app["id"] if ok else None
+
+
+def event(kind: str, text: str = "", **data: Any) -> None:
+    """Report one step as it happens: kind is "question", "retrieved", "packed", "answered",
+    or anything else; text is what a person watching should read. Returns at once."""
+    if _app["info"] is None:
+        return
+    with contextlib.suppress(queue.Full):
+        _events.put_nowait((kind, text, data))
+
+
+def _live_loop() -> None:
+    last_beat = 0.0
+    while True:
+        try:
+            item = _events.get(timeout=1.0)
+        except queue.Empty:
+            item = ("heartbeat", "", {}) if time.monotonic() - last_beat >= HEARTBEAT_SECONDS else None
+            if item is None:
+                continue
+        if item is None:
+            return
+        kind, text, data = item
+        if kind == "__audit__":
+            _enqueue_audit(data)
+            continue
+        last_beat = time.monotonic()
+        try:
+            if _app["id"] is None and not _announce_now():
+                continue
+            try:
+                _send(f"/v1/apps/{_app['id']}/events", {"kind": kind, "text": text, "data": data})
+            except urllib.error.HTTPError as e:
+                if e.code == 404 and _announce_now():  # the server restarted: announce again
+                    _send(f"/v1/apps/{_app['id']}/events", {"kind": kind, "text": text, "data": data})
+        except Exception:  # noqa: BLE001 -- the live view must never break the app
+            pass
+
+
+def _stopped() -> None:
+    if _app["id"] is not None:
+        with contextlib.suppress(Exception):
+            _send(f"/v1/apps/{_app['id']}/events", {"kind": "stopped", "text": "stopped"}, timeout=1.0)

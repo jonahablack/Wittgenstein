@@ -36,7 +36,7 @@ const SUBS = ["from a user", "vector store", "context builder", "your model", "t
 // What Wittgenstein notes at each tap, shown once the question has passed it.
 const TAP_STEP = [1, 2, 4];
 const TAP_TEXT: [string, string][] = [
-  ["Two look-alikes:", "2,000 mg · 2,550 mg"],
+  ["Two look-alikes,", "2,000 mg and 2,550 mg"],
   ["Both in the prompt,", "a few words apart"],
   ["“2,550 mg” is from [2],", "immediate-release"],
 ];

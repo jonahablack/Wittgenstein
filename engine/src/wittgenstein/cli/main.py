@@ -946,18 +946,65 @@ def _ensure_running(port: int | None) -> str:
     return service.url(port)
 
 
+def _attach(base: str, url: str) -> None:
+    """Point the server at a running app, and say what it found."""
+    import json
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(
+        base + "/v1/attach", data=json.dumps({"url": url}).encode(), headers={"content-type": "application/json"}
+    )
+    console.print(f"Looking for a RAG app at [cyan]{url}[/cyan]…")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            found = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try:
+            detail = json.loads(e.read()).get("detail")
+        except ValueError:
+            detail = str(e)
+        console.print(f"[red]Couldn't attach:[/red] {detail}")
+        raise typer.Exit(1) from e
+    except OSError as e:
+        console.print(f"[red]Couldn't reach Wittgenstein at {base}:[/red] {e}")
+        raise typer.Exit(1) from e
+    console.print(f"Found [bold]{found['name']}[/bold]. Read its pipeline; following its questions from now on.")
+
+
+@app.command("attach")
+def attach_cmd(
+    url: str = typer.Argument(..., help="The running app's address, e.g. http://127.0.0.1:5050"),
+    port: int = typer.Option(None, help="Port of the Wittgenstein server (default: the last one used, or 8100)."),
+) -> None:
+    """Point Wittgenstein at a running RAG app by its address (it reads the app's /api/pipeline
+    and follows its /api/trace). See the result with `wittgenstein watch`."""
+    _attach(_ensure_running(port), url)
+
+
 @app.command("watch")
 def watch_cmd(
     port: int = typer.Option(None, help="Port of the server (default: the last one used, or 8100)."),
     plain: bool = typer.Option(False, help="Print one line per answer instead of the interactive view."),
+    attach: str = typer.Option(None, "--attach", help="First point Wittgenstein at a running app by its address."),
+    clear: bool = typer.Option(False, "--clear", help="Start with an empty feed (clears the recorded answers)."),
 ) -> None:
     """Watch your RAG app's answers being checked, in the terminal (starts the server if needed)."""
     import contextlib
+    import time
 
     from wittgenstein.tui import watch
 
+    base = _ensure_running(port)
+    if clear:
+        import urllib.request
+
+        urllib.request.urlopen(urllib.request.Request(base + "/v1/audits", method="DELETE"), timeout=5).read()
+    if attach:
+        _attach(base, attach)
+        time.sleep(1.5)  # let the presenter read it before the view takes the screen
     with contextlib.suppress(KeyboardInterrupt):
-        watch(_ensure_running(port), plain=plain)
+        watch(base, plain=plain)
 
 
 @app.command("app")

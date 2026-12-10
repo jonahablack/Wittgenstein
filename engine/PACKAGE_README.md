@@ -61,6 +61,43 @@ wm.instrument()                                     # LangChain / LlamaIndex
 wm.record(question, retrieved_chunks, answer)       # anything else
 ```
 
+## Or point it at a running app
+
+If your RAG app already publishes what it does (as many expose for observability),
+Wittgenstein can follow it by address without touching the app's code:
+
+```bash
+wittgenstein watch --attach http://127.0.0.1:5050    # open the live view and follow the app
+wittgenstein attach http://127.0.0.1:5050            # or attach without opening the view
+```
+
+It reads the app's description of its pipeline, then follows each question as the app
+answers it: the passages retrieved, how many fit in the prompt, the answer, and its check.
+If the app stops, it is shown as stopped and picked up again when it comes back. Only
+apps on the same machine can be attached unless the server sets
+`WITTGENSTEIN_ALLOW_REMOTE_ATTACH=1`.
+
+The app publishes read-only JSON endpoints, in any language:
+
+```
+GET /api/pipeline          {"name", "pipeline": {"retriever", "top_k", "token_budget", "llm", ...}}
+GET /api/trace?since=N     {"instance", "latest", "events": [{"seq", "kind", "text"}, ...]}
+                           one event of kind "run" per answer: {"question", "retrieved",
+                           "context_ids", "answer", "pipeline"}
+GET /api/documents         optional: {"documents": [{"name", "text"}, ...]}
+```
+
+**Evidence that was never retrieved.** When the app publishes its documents, Wittgenstein
+maps them once on attaching (sections, and the kind of information each holds: what
+something is, amounts, exceptions, patient groups, interactions). After each answer it
+reports sections the question needed that nothing was retrieved from, and whether one was
+never retrieved or retrieved but cut from the prompt. It works best on documents with
+headings; on plain text it falls back to comparing the question with blocks of the text.
+These are pointers for a reviewer, not verdicts.
+
+Apps that use the Python hook can also name themselves and report their own steps:
+`wm.announce(source="My assistant", pipeline={...})` and `wm.event("retrieved", "5 passages")`.
+
 ## Or call the API
 
 ```bash

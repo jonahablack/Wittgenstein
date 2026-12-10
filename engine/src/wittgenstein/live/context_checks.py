@@ -117,7 +117,7 @@ def check_context(passages: list[ContextPassage], out: FlagCollector) -> None:
                 severity=FlagSeverity.CAUTION,
                 disposition=FlagDisposition.NEEDS_REVIEW,
                 title="A passage contains invisible characters",
-                observation=f"Passage [{p.n}] has {len(inv)} invisible character(s): {', '.join(names[:4])}.",
+                observation=f"Passage [{p.n}] has {len(inv)} invisible character(s) ({', '.join(names[:4])}).",
                 why_it_matters="Text can read one way to a person and another to the search index and the "
                 "model (“2​0 mg” no longer matches “20 mg”); bidirectional controls can reorder what "
                 "is displayed.",

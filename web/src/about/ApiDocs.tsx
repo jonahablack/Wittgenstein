@@ -71,7 +71,7 @@ export function ApiDocs() {
       <h1 className="mt-8 text-4xl font-semibold tracking-tight">API</h1>
       <p className="mt-4 text-lg text-ink-2">
         Keep your retriever, chunker, embedding model and LLM. After each question, send Wittgenstein what your
-        pipeline already has: the question, what it retrieved, what went into the prompt, and the answer. You get back
+        pipeline already has, which is the question, what it retrieved, what went into the prompt, and the answer. You get back
         the sentences a person should look at, and why.
       </p>
 
@@ -103,7 +103,7 @@ export function ApiDocs() {
     "answer": "Start at 850 mg once daily with the evening meal. [1]"
   }'`}</Code>
       <p className="mt-3 text-ink-2">
-        The answer says 850 mg; the passage it cites says 500 mg. The response flags that sentence:
+        The answer says 850 mg, but the passage it cites says 500 mg. The response flags that sentence.
       </p>
       <Code lang="json">{`{
   "summary": {
@@ -138,7 +138,7 @@ wittgenstein autostart enable      # optional: start at every login (macOS, Linu
 wittgenstein status                # running? how many audits?
 wittgenstein stop`}</Code>
 
-      <h3 className="mt-6 font-medium text-ink">1. Any language: the model proxy</h3>
+      <h3 className="mt-6 font-medium text-ink">1. Any language, through the model proxy</h3>
       <p className="mt-2 text-ink-2">
         Point your app’s model client at Wittgenstein instead of the provider. Each request goes on to the real API
         unchanged, streamed or not, with your own API key; the response comes straight back. If the request carries
@@ -174,8 +174,8 @@ wm.record(question, retrieved_chunks, answer, prompt=prompt_text)`}</Code>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
         <li>Reports go from a background thread; your pipeline is never slowed or broken if the server is down.</li>
         <li>
-          Settings: <code className="num">WITTGENSTEIN_URL</code> (default the local server),{" "}
-          <code className="num">WITTGENSTEIN_API_KEY</code>, <code className="num">WITTGENSTEIN_SOURCE</code>.
+          It reads <code className="num">WITTGENSTEIN_URL</code> (default the local server),{" "}
+          <code className="num">WITTGENSTEIN_API_KEY</code> and <code className="num">WITTGENSTEIN_SOURCE</code>.
         </li>
         <li>
           The feed is kept in ~/.wittgenstein and served only to this machine. API keys passing through the proxy
@@ -191,7 +191,7 @@ wm.record(question, retrieved_chunks, answer, prompt=prompt_text)`}</Code>
         <tbody>
           <Field name="query">The user’s question.</Field>
           <Field name="candidates">
-            What your retriever returned, best first (up to 500): <code className="num">id</code>,{" "}
+            What your retriever returned, best first (up to 500), each with an <code className="num">id</code> and{" "}
             <code className="num">text</code>, and optionally <code className="num">score</code>,{" "}
             <code className="num">document_id</code>, <code className="num">location</code>.
           </Field>
@@ -210,12 +210,12 @@ wm.record(question, retrieved_chunks, answer, prompt=prompt_text)`}</Code>
         </tbody>
       </table>
       <p className="mt-4 text-sm text-ink-2">
-        <span className="text-ink">Batch:</span> <code className="num">POST /v1/check/batch</code> with{" "}
+        To check several at once, send <code className="num">POST /v1/check/batch</code> with{" "}
         <code className="num">{`{"items": [request, …]}`}</code>, up to 50. Results come back in order; a failed item
         returns <code className="num">{`{"error": …}`}</code> in its place.
       </p>
       <p className="mt-2 text-sm text-ink-2">
-        <span className="text-ink">Keys:</span> when the server requires them, send{" "}
+        When the server requires keys, send{" "}
         <code className="num">Authorization: Bearer &lt;key&gt;</code> or <code className="num">X-API-Key: &lt;key&gt;</code>.
       </p>
 
@@ -233,7 +233,7 @@ wm.record(question, retrieved_chunks, answer, prompt=prompt_text)`}</Code>
             never say an answer is wrong.
           </Field>
           <Field name="checks">Every check, and whether it passed, flagged something, or wasn’t possible at your access level.</Field>
-          <Field name="ledger">What happened to each passage: put in the prompt, or left out, and why.</Field>
+          <Field name="ledger">What happened to each passage, whether it was put in the prompt or left out, and why.</Field>
           <Field name="access">The access level the request reached, and what it couldn’t check.</Field>
         </tbody>
       </table>
@@ -255,7 +255,7 @@ wm.record(question, retrieved_chunks, answer, prompt=prompt_text)`}</Code>
             <tr className="border-t border-line-soft align-top">
               <td className="px-4 py-2 text-ink">Question, passages, answer</td>
               <td className="px-4 py-2">
-                Each sentence against the passage it cites: doses and units, patient groups, conditions, negation,
+                Each sentence against the passage it cites, including doses and units, patient groups, conditions, negation,
                 certainty, wrong drug or document, citations. Conflicts between passages. Prompt injection, hidden
                 characters, cut-off chunks, duplicates.
               </td>
@@ -270,7 +270,7 @@ wm.record(question, retrieved_chunks, answer, prompt=prompt_text)`}</Code>
             <tr className="border-t border-line-soft align-top">
               <td className="px-4 py-2 text-ink">+ embed_url</td>
               <td className="px-4 py-2">
-                Your embedding model is measured: its input window, and how much it registers negation and exact values.
+                Measures your embedding model’s input window, and how much it registers negation and exact values.
               </td>
             </tr>
             <tr className="border-t border-line-soft align-top">
@@ -312,7 +312,7 @@ def generate(body: dict):
 
       <H2 id="python">Python</H2>
       <p className="mt-3 text-ink-2">
-        A one-file client with no dependencies:{" "}
+        A one-file client with no dependencies is at{" "}
         <a
           href="https://github.com/jonahablack/Wittgenstein/blob/Cosmos/clients/python/wittgenstein_check.py"
           target="_blank"
@@ -330,12 +330,12 @@ report = check("${BASE}", api_key=KEY,
 if report["summary"]["needs_review"]:
     for f in needs_review(report):
         print(f["title"], "->", f["what_to_check"])`}</Code>
-      <p className="mt-4 text-sm text-ink-2">With LangChain:</p>
+      <p className="mt-4 text-sm text-ink-2">With LangChain</p>
       <Code lang="python">{`docs = retriever.invoke(question)
 cands = [{"id": d.metadata.get("id", str(i)), "text": d.page_content} for i, d in enumerate(docs)]
 answer = chain.invoke({"question": question, "context": docs})
 report = check(BASE, query=question, candidates=cands, answer=answer)`}</Code>
-      <p className="mt-4 text-sm text-ink-2">With LlamaIndex:</p>
+      <p className="mt-4 text-sm text-ink-2">With LlamaIndex</p>
       <Code lang="python">{`nodes = retriever.retrieve(question)
 cands = [{"id": n.node.node_id, "text": n.node.get_content(), "score": n.score} for n in nodes]
 response = query_engine.query(question)

@@ -18,6 +18,9 @@ How it adapts to the pipeline without configuration:
   whose text appears in it, in the order they appear. So a custom prompt template,
   reranker or context filter is handled as it is.
 - **Anything else**: call `record(question, retrieved, answer)` after each answer.
+- **Live view** (optional): `announce(pipeline=..., documents=...)` when the app starts and
+  `event("retrieved", "20 passages")` as each step happens; `wittgenstein watch` shows the
+  app, its pipeline, and its activity live.
 
 It never slows or breaks the pipeline: reports are sent from a background thread, and a
 failure to reach the server is logged once, never raised.
@@ -29,9 +32,9 @@ pipeline in the feed).
 
 from __future__ import annotations
 
-from ._client import configure, flush, record
+from ._client import announce, configure, event, flush, record
 
-__all__ = ["instrument", "record", "configure", "flush"]
+__all__ = ["instrument", "record", "configure", "flush", "announce", "event"]
 
 
 def instrument(*, langchain: bool = True, llamaindex: bool = True) -> list[str]:

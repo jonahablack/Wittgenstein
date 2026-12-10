@@ -45,7 +45,7 @@ export function App() {
           </Suspense>
         ) : loadError ? (
           <div className="mt-24 border-l-2 border-omit py-2 pl-5 text-ink-2">
-            Couldn't reach the Wittgenstein engine: {loadError}. Start it with{" "}
+            Couldn't reach the Wittgenstein engine ({loadError}). Start it with{" "}
             <code className="num text-ink">make live</code> in <code className="num">engine/</code>.
           </div>
         ) : (
@@ -63,8 +63,8 @@ export function App() {
                     Answers that show their work.
                   </h1>
                   <p className="mx-auto mt-4 max-w-2xl text-pretty text-ink-2">
-                    Ask a question about a document. You get an answer with every claim traced to its source, and a
-                    record of what the system searched, what it left out, and what it already checked for you.
+                    Ask a question about a document. Each claim in the answer links to its source, with a record of
+                    what was searched, what was left out and what was checked.
                   </p>
                 </motion.section>
             )}

@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, Radio, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { cx } from "../lib";
+import { checkSentence, cx } from "../lib";
 
 // "Your pipeline": the live feed of audits sent by wittgenstein.monitor from the user's
 // own RAG pipeline (GET /v1/audits). Polls every 2 s; nothing here leaves the machine.
@@ -188,7 +188,7 @@ function Detail({ audit }: { audit: Audit }) {
         </div>
         {left.length > 0 && (
           <p className="mt-2 text-sm text-ink-3">
-            Left out of the prompt: {left.length} passage{left.length > 1 ? "s" : ""}.
+            {left.length} passage{left.length > 1 ? "s were" : " was"} left out of the prompt.
           </p>
         )}
       </section>
@@ -205,7 +205,7 @@ function Detail({ audit }: { audit: Audit }) {
                     <p className="text-ink">{f.title}</p>
                     <p className="mt-1 text-sm text-ink-2">{f.observation}</p>
                     <p className="mt-2 text-sm text-ink-3">
-                      <span className="text-ink-2">Check:</span> {f.what_to_check}
+                      {checkSentence(f.what_to_check)}
                     </p>
                   </div>
                 </div>
@@ -225,7 +225,7 @@ function OnYourMachine() {
       <p className="mt-2 text-sm leading-relaxed text-ink-2">
         It shows, as they happen, the answers your own RAG app produces, each checked the way this site checks them.
         Those answers stay on your machine, so a hosted site like this one never sees them and this page is empty
-        here. To use it, install Wittgenstein where your app runs:
+        here. To use it, install Wittgenstein where your app runs.
       </p>
       <pre className="num mt-4 overflow-x-auto bg-surface-2 p-4 text-[13px] leading-relaxed text-ink">
         {`pip install wittgenstein-rag
@@ -262,13 +262,13 @@ function Connect() {
         Wittgenstein runs on its own, beside your app. Connect it one of three ways; every answer then appears here
         with the same checks the site runs. Your app is never slowed or blocked.
       </p>
-      <p className="mt-5 text-sm font-medium text-ink">Any language: point your model client here</p>
+      <p className="mt-5 text-sm font-medium text-ink">Any language, by pointing your model client here</p>
       <p className="mt-1 text-sm text-ink-3">Requests go on to the real API unchanged; answers are checked afterwards.</p>
       <pre className="num mt-2 overflow-x-auto bg-surface-2 p-4 text-[13px] text-ink">
         {`OpenAI-compatible   ${base}/proxy/openai/v1
 Anthropic           ${base}/proxy/anthropic`}
       </pre>
-      <p className="mt-5 text-sm font-medium text-ink">Python with LangChain or LlamaIndex: no code changes</p>
+      <p className="mt-5 text-sm font-medium text-ink">Python with LangChain or LlamaIndex, with no code changes</p>
       <pre className="num mt-2 overflow-x-auto bg-surface-2 p-4 text-[13px] text-ink">
         {`wittgenstein run python app.py`}
       </pre>

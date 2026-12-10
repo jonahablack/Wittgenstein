@@ -105,9 +105,9 @@ def run_evidence_checks(
                     severity=FlagSeverity.CAUTION,
                     disposition=FlagDisposition.NEEDS_REVIEW,
                     title="This search looks like ones that miss evidence",
-                    observation=f"Estimated chance that all the evidence was retrieved: {est['confidence']}/100, "
-                    "among the riskiest fifth of searches in evaluation. Based on the kind of text, the kind "
-                    "of question, the pipeline and how the results look.",
+                    observation=f"The estimated chance that all the evidence was retrieved is {est['confidence']} in 100, "
+                    "which puts this search among the riskiest fifth in evaluation. The estimate is based on the "
+                    "kind of text, the kind of question, the pipeline and how the results look.",
                     why_it_matters="Searches like this one often leave out part of what the question needs.",
                     what_to_check="Whether the answer's key facts appear in the passages it cites.",
                     metrics={"confidence": est["confidence"], "basis": est["basis"]},

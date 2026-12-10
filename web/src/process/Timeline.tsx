@@ -31,7 +31,7 @@ export function Timeline({ replay, phase, stages }: { replay: Replay; phase: str
           {phase}
         </div>
         <span className="num hidden text-xs text-ink-4 sm:block" title="Real time the pipeline took">
-          actual: {fmtMs(real)}
+          {fmtMs(real)} in real time
         </span>
       </div>
       <input

@@ -68,8 +68,7 @@ export function QueryAnatomy({ analysis }: { analysis: QueryAnalysis }) {
         {analysis.facets.length > 1 && <span>{analysis.facets.length} parts, each searched separately</span>}
         {constraints.length > 0 && (
           <span>
-            Exact conditions tested against the search model:{" "}
-            {constraints.map((c) => `“${c.span.text}”`).join(", ")}
+            Tested whether the search model registers {constraints.map((c) => `“${c.span.text}”`).join(", ")}
           </span>
         )}
         {profile && (
@@ -81,12 +80,12 @@ export function QueryAnatomy({ analysis }: { analysis: QueryAnalysis }) {
               <span className="absolute left-0 z-20 mt-2 block w-[min(26rem,85vw)] rounded-xl border border-line bg-elev p-4 text-xs leading-5 text-ink-2">
                 <span className="mb-2 block font-medium text-ink">{profile.model_identifier}</span>
                 <span className="mb-2 block text-ink-3">
-                  Measured on this document by probing the model, not taken from its documentation:
+                  Measured on this document by probing the model, not taken from its documentation.
                 </span>
                 <span className="block space-y-1.5">
                   <span className="block">
                     • Reads about <b className="num text-ink">{profile.measured_window ?? "?"}</b> tokens of each passage
-                    {profile.declared_window ? ` (declared: ${profile.declared_window})` : ""}; anything past that is
+                    {profile.declared_window ? ` (it declares ${profile.declared_window})` : ""}, and anything past that is
                     invisible to meaning-based search.
                   </span>
                   {profile.negation_shift_vs_word != null && (
@@ -100,7 +99,7 @@ export function QueryAnatomy({ analysis }: { analysis: QueryAnalysis }) {
                     <span className="block">
                       • A sentence surrounded by 400 words of other text keeps{" "}
                       <b className="num text-ink">{Math.round(profile.dilution_at_400_words * 100)}%</b> of its similarity to
-                      itself: long passages dilute what's in them.
+                      itself, so long passages dilute what's in them.
                     </span>
                   )}
                   {profile.typical_unrelated_similarity != null && (

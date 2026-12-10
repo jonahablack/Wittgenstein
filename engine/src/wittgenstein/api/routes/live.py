@@ -13,6 +13,9 @@
 - GET  /v1/blind-spots                      the evidence-confidence model card and its known blind spots
 - POST /v1/audits                           check AND record, for the local "Your pipeline" feed
 - GET  /v1/audits, /v1/audits/{id}          the recorded feed (DELETE /v1/audits clears it)
+- POST /v1/apps, /v1/apps/{id}/events      an app announces itself and reports what it is doing
+- GET  /v1/apps                             connected apps and their live activity (`wittgenstein watch`)
+- POST /v1/attach {"url"}                   follow a running app by its address (live/attach.py)
 
 Integration endpoints require an API key when the server sets WITTGENSTEIN_API_KEYS
 (comma-separated): send it as `Authorization: Bearer <key>` or `X-API-Key: <key>`.
@@ -35,6 +38,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from wittgenstein.api.quota import check_cost, quota, run_cost
 from wittgenstein.core.enums import LiveEventType
+from wittgenstein.live.app_registry import app_registry
 from wittgenstein.live.audit_log import audit_log
 from wittgenstein.live.embedding import (
     DEFAULT_EMBEDDER,
@@ -380,9 +384,18 @@ class AuditRequest(ExternalCheckRequest):
 def create_audit(req: AuditRequest, x_typesafe_key: str | None = Header(default=None)) -> dict[str, Any]:
     """Check a run of the caller's pipeline and record it in the local feed (what
     wittgenstein.monitor sends). Returns the same report as /v1/check, plus audit_id."""
+    app_registry().event_for_source(req.source, "checking", "Wittgenstein is checking the answer", {})
     report = _check_one(req, x_typesafe_key)  # the key is a header: never in the stored body
     body = req.model_dump(exclude={"source", "embed_headers", "generator_headers"}, exclude_none=True)
     item = audit_log().add(body, report, req.source)
+    summary = report.get("summary", {})
+    looks = sum(1 for f in report.get("flags", []) if f.get("disposition") == "needs_review")
+    app_registry().event_for_source(
+        req.source,
+        "checked",
+        f"{looks} worth a look" if summary.get("needs_review") else "nothing needs review",
+        {"audit_id": item["audit_id"], "needs_review": bool(summary.get("needs_review")), "query": req.query},
+    )
     return {"audit_id": item["audit_id"], **report}
 
 
@@ -403,6 +416,79 @@ def get_audit(audit_id: str) -> dict[str, Any]:
 def clear_audits() -> dict[str, Any]:
     audit_log().clear()
     return {"cleared": True}
+
+
+class AppAnnouncement(BaseModel):
+    source: str = Field(..., min_length=1, max_length=200, description="The app's name, as in its audits.")
+    description: str | None = Field(default=None, max_length=500)
+    pipeline: dict[str, Any] | None = Field(
+        default=None, description="What the app says about its pipeline: retriever, chunking, top_k, llm, ..."
+    )
+    documents: list[dict[str, Any]] | None = Field(default=None, max_length=500)
+    passages: int | None = None
+    pid: int | None = None
+    frameworks: list[str] | None = None
+    url: str | None = Field(default=None, max_length=500)
+    replaces: str | None = Field(default=None, max_length=40, description="This process's earlier app id.")
+
+
+class AppEvent(BaseModel):
+    kind: str = Field(
+        ..., min_length=1, max_length=40, description="question | retrieved | packed | answered | ..."
+    )
+    text: str = Field(default="", max_length=500)
+    data: dict[str, Any] | None = None
+
+
+@v1.post("/apps", dependencies=[Depends(local_or_keyed)])
+def announce_app(req: AppAnnouncement) -> dict[str, Any]:
+    """An app says it is running and what its pipeline is (live/app_registry.py)."""
+    return app_registry().announce(req.model_dump(exclude_none=True))
+
+
+@v1.post("/apps/{app_id}/events", dependencies=[Depends(local_or_keyed)])
+def app_event(app_id: str, req: AppEvent) -> dict[str, Any]:
+    """One step of what the app is doing now, or a heartbeat (kind "heartbeat")."""
+    if not app_registry().event(app_id, req.kind, req.text, req.data):
+        raise HTTPException(404, f"No app {app_id!r}; announce it first (POST /v1/apps).")
+    return {"ok": True}
+
+
+@v1.get("/apps", dependencies=[Depends(local_or_keyed)])
+def list_apps(since: int = 0) -> dict[str, Any]:
+    """Connected apps, and their activity after event number `since`."""
+    return {"api_version": API_VERSION, **app_registry().list(since)}
+
+
+class AttachRequest(BaseModel):
+    url: str = Field(..., min_length=3, max_length=500, description="The running app's address.")
+
+
+@v1.post("/attach", dependencies=[Depends(local_or_keyed)])
+def attach_app(req: AttachRequest, request: Request) -> dict[str, Any]:
+    """Point Wittgenstein at a running RAG app: it reads the app's /api/pipeline and follows
+    its /api/trace from now on (live/attach.py)."""
+    from wittgenstein.live import attach
+
+    allow = os.environ.get("WITTGENSTEIN_ALLOW_REMOTE_ATTACH", "").strip() in {"1", "true", "yes", "on"}
+    try:
+        return attach.attach(req.url, str(request.base_url), allow_remote=allow)
+    except attach.AttachError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@v1.get("/attach", dependencies=[Depends(local_or_keyed)])
+def list_attached() -> dict[str, Any]:
+    from wittgenstein.live import attach
+
+    return {"attached": attach.attached()}
+
+
+@v1.delete("/attach", dependencies=[Depends(local_or_keyed)])
+def detach_app(url: str) -> dict[str, Any]:
+    from wittgenstein.live import attach
+
+    return {"detached": attach.detach(url)}
 
 
 class MeasureRequest(BaseModel):

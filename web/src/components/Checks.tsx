@@ -2,7 +2,7 @@ import { CheckCircle2, ChevronDown, CircleDot, Eye, Info, Wrench } from "lucide-
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import type { AwarenessFlag, CheckRecord } from "../generated/live";
-import { EPISTEMIC, MEASUREMENT, cx, groupFlags } from "../lib";
+import { EPISTEMIC, MEASUREMENT, checkSentence, cx, groupFlags } from "../lib";
 import { type PipelineRun, type RunState, useApp } from "../store";
 
 const MAX_LOOK_SHOWN = 3;
@@ -24,17 +24,17 @@ function FlagCard({ flag, run, tone }: { flag: AwarenessFlag; run: RunState; ton
           <p className="mt-1 text-sm leading-6 text-ink-2">{flag.observation}</p>
           {flag.action_taken && (
             <p className="mt-1.5 text-sm leading-6 text-handled">
-              <span className="font-medium">What we did:</span> {flag.action_taken}
+              {flag.action_taken}
             </p>
           )}
           {more && (
             <div className="mt-2 space-y-1.5 text-xs leading-5 text-ink-3">
               <p>
-                <span className="text-ink-2">Why it matters:</span> {flag.why_it_matters}
+                {flag.why_it_matters}
               </p>
               {flag.what_to_check && (
                 <p>
-                  <span className="text-ink-2">What to check:</span> {flag.what_to_check}
+                  <span className="text-ink-2">{checkSentence(flag.what_to_check)}</span>
                 </p>
               )}
               <p className="flex flex-wrap gap-1.5 pt-1">
@@ -44,7 +44,7 @@ function FlagCard({ flag, run, tone }: { flag: AwarenessFlag; run: RunState; ton
                 </span>
                 {flag.registry && (
                   <span className="rounded-md border border-line px-1.5 py-0.5" title={EPISTEMIC[flag.registry.epistemic_status].hint}>
-                    {EPISTEMIC[flag.registry.epistemic_status].label}: {flag.registry.canonical_name}
+                    {flag.registry.canonical_name} ({EPISTEMIC[flag.registry.epistemic_status].label.toLowerCase()})
                   </span>
                 )}
               </p>

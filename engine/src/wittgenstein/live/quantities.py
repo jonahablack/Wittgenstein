@@ -36,7 +36,8 @@ _WORD_NUM = "|".join(sorted((re.escape(w) for w in _NUMBER_WORDS), key=len, reve
 
 _UNITS = [
     *sorted((re.escape(w) for w in _SPELLED), key=len, reverse=True),
-    r"mg/kg/day", r"mg/kg/dose", r"mcg/kg/day", r"mg/kg", r"mcg/kg", r"mg/m\s?2", r"ml/min(?:ute)?/1\.73\s?m\s?2",
+    r"mg/kg/day", r"mg/kg/dose", r"mcg/kg/day", r"mg/kg", r"mcg/kg", r"mg/m\s?[2²]",
+    r"ml/min(?:ute)?/1\.73\s?m\s?[2²]",
     r"ml/min(?:ute)?", r"mmol/l", r"mg/dl", r"meq/l", r"g/dl", r"mg", r"mcg", r"µg", r"ug", r"kg", r"ml", r"g",
     r"l", r"units?", r"iu", r"%", r"percent", r"hours?", r"hrs?", r"h", r"days?", r"weeks?", r"months?",
     r"years?", r"minutes?", r"min", r"times daily", r"times a day", r"cm", r"mm",
@@ -108,7 +109,7 @@ def _norm_value(raw: str) -> str:
 def _norm_unit(raw: str | None) -> str | None:
     if not raw:
         return None
-    spaced = " ".join(raw.lower().split())
+    spaced = " ".join(raw.lower().replace("²", "2").split())
     if spaced in _SYNONYMS:
         return _SYNONYMS[spaced]
     u = spaced.replace(" ", "")

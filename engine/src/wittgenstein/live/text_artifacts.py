@@ -31,7 +31,8 @@ from wittgenstein.live import phrases as P
 from wittgenstein.live.corpus import Unit
 from wittgenstein.live.nlp import has_subject_and_finite_verb
 
-_CLAUSE_BOUNDARY = re.compile(r"[,;:.]")
+#: A clause ends at punctuation, but not at the point or comma inside a number ("1.73", "2,000").
+_CLAUSE_BOUNDARY = re.compile(r"[;:]|\.(?!\d)|,(?!\d{3}(?!\d))")
 _CLAUSE_STOPWORDS = {
     "the", "a", "an", "and", "or", "but", "that", "this", "these", "those", "is", "are", "was", "were", "be",
     "been", "being", "to", "of", "in", "on", "at", "for", "with", "as", "by", "it", "its", "not", "no", "may",

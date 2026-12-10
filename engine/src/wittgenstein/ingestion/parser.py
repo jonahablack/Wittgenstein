@@ -49,6 +49,10 @@ _ANNEX_TITLE_RE = re.compile(r"^Annex\s+([IVXLCDM]+)$", re.IGNORECASE)
 # false splits, but this is not a full sentence tokenizer (documented scoping decision).
 _ABBREVIATIONS = {"e.g.", "i.e.", "etc.", "vs.", "dr.", "mr.", "mrs.", "ms.", "no."}
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.?!])\s+(?=[A-Z(\"'])")
+#: Inline list markers that flattened text keeps between items, e.g. drug-label highlights:
+#: "... (2.4) o Initiation is not recommended ... (2.4) o Assess risk/benefit ...". Each item is
+#: its own sentence; the marker belongs to neither.
+_INLINE_BULLET_RE = re.compile(r"\s+(?:o|•|▪|◦)\s+(?=[A-Z(])|\s*[•▪◦]\s+(?=[A-Z(])")
 
 
 def _local_offset(haystack: str, needle: str) -> int:
@@ -76,6 +80,12 @@ def split_sentences(text: str) -> list[tuple[str, int, int]]:
         if _looks_like_abbreviation_boundary(text, pos):
             continue
         boundaries.append(match.end())
+    bullet_ends: set[int] = set()
+    for match in _INLINE_BULLET_RE.finditer(text):
+        if match.start() > 0:
+            boundaries.append(match.start())
+            boundaries.append(match.end())
+            bullet_ends.add(match.end())
     boundaries.append(len(text))
     boundaries = sorted(set(boundaries))
 
@@ -83,8 +93,8 @@ def split_sentences(text: str) -> list[tuple[str, int, int]]:
     for start, end in pairwise(boundaries):
         raw = text[start:end]
         stripped = raw.strip()
-        if not stripped:
-            continue
+        if not stripped or (end in bullet_ends and stripped in {"o", "•", "▪", "◦"}):
+            continue  # the marker itself
         local_start = start + raw.index(stripped)
         local_end = local_start + len(stripped)
         sentences.append((stripped, local_start, local_end))

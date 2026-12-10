@@ -48,13 +48,14 @@ function Field({ name, children }: { name: string; children: React.ReactNode }) 
 }
 
 const SECTIONS = [
+  ["choose", "API or library"],
   ["quickstart", "Quickstart"],
   ["local", "Run locally"],
   ["request", "Request"],
   ["response", "Response"],
   ["levels", "Access levels"],
   ["callbacks", "Your models"],
-  ["python", "Python"],
+  ["python", "Calling the API from Python"],
   ["limits", "Limits"],
 ] as const;
 
@@ -87,6 +88,67 @@ export function ApiDocs() {
           Interactive reference
         </a>
       </nav>
+
+      <H2 id="choose">Hosted API or Python library?</H2>
+      <p className="mt-3 text-ink-2">
+        Wittgenstein comes two ways, and both run the same checks behind the same{" "}
+        <code className="num">/v1/check</code> request. The <span className="text-ink">hosted API</span> is a server we
+        run at wittgenstein.onrender.com. You send it each answer over HTTPS, from any language, with nothing to install.
+        The <span className="text-ink">Python library</span> (<code className="num">pip install wittgenstein-rag</code>)
+        runs the same server on your own machine, beside your app, and adds ways to connect without writing requests.
+      </p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full text-left text-sm text-ink-2">
+          <thead className="text-ink-3">
+            <tr>
+              <th className="px-4 py-2 font-normal"></th>
+              <th className="px-4 py-2 font-normal">Hosted API</th>
+              <th className="px-4 py-2 font-normal">Python library</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-t border-line-soft align-top">
+              <td className="px-4 py-2 text-ink">Best for</td>
+              <td className="px-4 py-2">Trying Wittgenstein out, low volume, or an app that can’t run anything beside it.</td>
+              <td className="px-4 py-2">Real traffic, private documents, and watching an app continuously.</td>
+            </tr>
+            <tr className="border-t border-line-soft align-top">
+              <td className="px-4 py-2 text-ink">Setup</td>
+              <td className="px-4 py-2">None. Send JSON after each answer.</td>
+              <td className="px-4 py-2">Install it and run <code className="num">wittgenstein start</code>. Then send the same JSON to 127.0.0.1:8100, or connect through the model proxy, <code className="num">wittgenstein run</code>, or by attaching to a running app.</td>
+            </tr>
+            <tr className="border-t border-line-soft align-top">
+              <td className="px-4 py-2 text-ink">Where your text goes</td>
+              <td className="px-4 py-2">To our server. Meaning checks there run on TypeSafe’s Jev, so passages and answer sentences also go to TypeSafe.</td>
+              <td className="px-4 py-2">Nowhere. Everything runs on your machine unless you turn on Jev yourself.</td>
+            </tr>
+            <tr className="border-t border-line-soft align-top">
+              <td className="px-4 py-2 text-ink">Meaning checks (contradiction, paraphrase)</td>
+              <td className="px-4 py-2">TypeSafe’s Jev, a hosted model.</td>
+              <td className="px-4 py-2">A small language-inference model on your machine (nli-deberta-v3-xsmall, about 280 MB of memory, downloaded once). Set <code className="num">WITTGENSTEIN_NLI=jev</code> to use Jev instead.</td>
+            </tr>
+            <tr className="border-t border-line-soft align-top">
+              <td className="px-4 py-2 text-ink">Did the evidence reach the model?</td>
+              <td className="px-4 py-2">The free check for passages too long to fit. Jev’s sufficiency check runs if you send your own TypeSafe key.</td>
+              <td className="px-4 py-2">The same free check. Jev’s sufficiency check runs if you set <code className="num">WITTGENSTEIN_EVIDENCE_JEV=on</code> with your TypeSafe key. Nothing local replaces it.</td>
+            </tr>
+            <tr className="border-t border-line-soft align-top">
+              <td className="px-4 py-2 text-ink">Live view, attaching to an app, corpus map</td>
+              <td className="px-4 py-2">No.</td>
+              <td className="px-4 py-2">Yes.</td>
+            </tr>
+            <tr className="border-t border-line-soft align-top">
+              <td className="px-4 py-2 text-ink">Limits</td>
+              <td className="px-4 py-2">A few free checks a day per person, unlimited with an API key.</td>
+              <td className="px-4 py-2">None.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-sm text-ink-3">
+        The retrieval-risk estimate described in the research is fitted on study data and is not part of the public
+        release, so neither the hosted API nor the library runs it yet. Every report says which checks ran.
+      </p>
 
       <H2 id="quickstart">Quickstart</H2>
       <p className="mt-3 text-ink-2">One request per answer. Citations like [1] refer to the passages in prompt order.</p>
@@ -310,7 +372,7 @@ def generate(body: dict):
         and your key. Installed locally, <code className="num text-ink">wittgenstein measure-model</code> does the same.
       </p>
 
-      <H2 id="python">Python</H2>
+      <H2 id="python">Calling the API from Python</H2>
       <p className="mt-3 text-ink-2">
         A one-file client with no dependencies is at{" "}
         <a

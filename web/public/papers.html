@@ -66,14 +66,14 @@ details p { font-size: 15.5px; margin-top: 10px; }
 <div class="entry">
   <div class="kind">Preprint</div>
   <h2>Tracing Relation-Bearing Evidence Through RAG Pipelines</h2>
-  <p class="meta">Jonah Black and Wahid Nasir · University of Illinois Urbana-Champaign · October 2026</p>
+  <p class="meta">Jonah Black and Wahid Nasir · University of Illinois Urbana-Champaign · September 2026</p>
   <p>Follows the sentences a question depends on through chunking, retrieval, context packing and answer generation, and compares answers from the full source with answers from what was retrieved. Full text coming soon.</p>
   <details>
     <summary>Abstract</summary>
+    <p><a href="https://anonymous.4open.science/r/relation-RAG-F943/">Code and data</a></p>
     <p>Retrieval-augmented generation (RAG) systems retrieve text before giving a limited context to a language model. A retrieved passage can be about the right topic while omitting a condition, cause, attribution, or other linked evidence needed to answer a relation-sensitive question. We call this relation-bearing evidence and introduce a discourse-grounded evaluation that uses primary Enhanced Rhetorical Structure Theory (eRST) relations in the Georgetown University Multilayer (GUM) corpus to track this evidence through document segmentation, retrieval, context packing, and answer generation.</p>
     <p>We evaluate eight flat segmentation methods and three Sentence-250-based reconstruction conditions. Across the eight flat methods, no method retrieves a unit containing all required evidence as its highest-ranked result for more than 0.615 of eligible relations. Even when complete relation-bearing evidence is available among retrieved passages, it can still fail to reach the generator after context packing. ParentChild expands the five highest-ranked retrieved child passages to their associated parent passages, making complete relation evidence available for every reported relation family. Yet only 0.73–0.89 of relations, depending on the family, retain the required evidence after packing into the shared 1000-token context. Across 431 Full Source–Retrieved answer comparisons, 35.5% are judged <span class="sc">materially_different</span>, and 7.7% are order-unstable under answer-order reversal. Retrieved context may add useful detail or enable a more substantive response, but it may also omit or compete with the relation-bearing evidence needed for the question. We refer to the differences between answers generated from the source text and answers generated from retrieved context as Source–Retrieved Divergence. Further, the three Sentence-250 conditions answer the same 76 instances, yet stable <span class="sc">materially_different</span> rates range from 28.9% to 55.3%, and <span class="sc">insufficient_information</span> rates from 11.8% to 32.9%. Source–Retrieved Divergence therefore depends not only on how a document is structured, but on how the pipeline retrieves and interprets evidence. More broadly, these results motivate a need for RAG systems that can recognize when their architectural features may be insufficient to manage the evidence required to answer a query, and that surface such cases for human review.</p>
   </details>
-  <p><a href="https://anonymous.4open.science/r/relation-RAG-F943/">Code and data</a></p>
 </div>
 
 </main>

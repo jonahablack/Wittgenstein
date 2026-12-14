@@ -293,15 +293,15 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
       </div>
       <div class="scene s-watch">
         <div class="illus">Each watcher flags the 20% of retrievals it rates riskiest · recall of all failures, on unseen documents</div>
-        <div class="wrow"><div class="wl"><b>Architecture only</b><small>self-aware</small></div><div class="wtrack"><div class="wfill" data-w="0.336"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:67%">34%</span></div></div>
-        <div class="wrow"><div class="wl"><b>Text type + question type only</b><small>substrate-aware</small></div><div class="wtrack"><div class="wfill" data-w="0.334"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:67%">33%</span></div></div>
-        <div class="wrow"><div class="wl"><b>All three factors</b><small>self-aware and substrate-aware</small></div><div class="wtrack"><div class="wfill best" data-w="0.413"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:83%">41%</span></div></div>
+        <div class="wrow"><div class="wl"><b>Architecture only</b></div><div class="wtrack"><div class="wfill" data-w="0.336"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:67%">34%</span></div></div>
+        <div class="wrow"><div class="wl"><b>Text type + question type only</b></div><div class="wtrack"><div class="wfill" data-w="0.334"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:67%">33%</span></div></div>
+        <div class="wrow"><div class="wl"><b>All three factors</b></div><div class="wtrack"><div class="wfill best" data-w="0.413"></div><div class="wrand" style="left:40%"></div><span class="wval" style="left:83%">41%</span></div></div>
         <div class="wnote">Bars span 0–50%. Dashed line: random flagging of 20% of retrievals recalls 20% of failures.</div>
       </div>
     </div>
     <p class="anim-cap" id="anim-cap" aria-live="polite"></p>
   </div>
-  <figcaption><b>Figure 1.</b> The study in five steps. Steps 1–3 show how one retrieval is scored; the question and its two evidence sentences come from the data, and the ranking is simplified. Steps 4 and 5 show measured results. Question types and architectures are defined in <a href="#schema">§2</a>; a self-aware watcher sees only the architecture, a substrate-aware watcher only the text and question type (<a href="#background">§1</a>). Recall@20% is the share of all failures among the 20% of retrievals a watcher rates riskiest.</figcaption>
+  <figcaption><b>Figure 1.</b> The study in five steps. Steps 1–3 show how one retrieval is scored; the question and its two evidence sentences come from the data, and the ranking is simplified. Steps 4 and 5 show measured results. Question types and architectures are defined in <a href="#schema">§2</a>. Recall@20% is the share of all failures among the 20% of retrievals a watcher rates riskiest.</figcaption>
 </figure>
 
 <h2 id="findings">Findings</h2>
@@ -321,12 +321,6 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 <p>Here, we study the single-round design. Although multi-round systems are generally more sophisticated in their retrieval methods, many still use the same search-and-retrieve step in each round. We therefore expect our general findings about how chunking, ranking and the context budget lose evidence in single-round systems to bear on multi-round systems as well.</p>
 <p><strong>Retrieval failures.</strong> Failure taxonomies locate RAG errors at every stage of the pipeline.<sup class="cite"><a href="#r7">7</a>,<a href="#r8">8</a></sup> The specific failure we measure—evidence that is ranked too low or excluded from the context window—was among the first identified.<sup class="cite"><a href="#r8">8</a></sup> Chunking errors propagate into retrieval failures,<sup class="cite"><a href="#r7">7</a></sup> yet a large-scale comparison finds that complex chunking methods rarely give consistent gains over simple ones,<sup class="cite"><a href="#r9">9</a></sup> and a smaller study finds that sentence chunking performs as well as semantic chunking at lower cost.<sup class="cite"><a href="#r10">10</a></sup>  Models also combine retrieved text with knowledge stored in their parameters, and the two can conflict.<sup class="cite"><a href="#r11">11</a></sup> It remains a separate question how to handle retrieval incompleteness, and specifically how to alert users to potentially relevant evidence that was never retrieved. However, we have positive preliminary results from building a conceptual map of the text corpora, which we will discuss more in future work.</p>
 <p><strong>Failure prediction.</strong> Existing methods that estimate whether retrieval or an answer is reliable use the retrieved results<sup class="cite"><a href="#r12">12</a>,<a href="#r13">13</a></sup> or the generated answer.<sup class="cite"><a href="#r14">14</a></sup> The watchers we evaluate use only the text type, the question type and the architecture, which are known before retrieval runs.</p>
-<p><strong>Self-aware and substrate-aware watchers.</strong> We distinguish watchers by what they observe:</p>
-<ul>
-  <li>A self-aware watcher observes the system’s own architecture: the chunking method and the ranking method.</li>
-  <li>A substrate-aware watcher observes what is searched and asked: the text type and the question type.</li>
-</ul>
-<p><a href="#rq3">Section 3.3</a> compares the two kinds and their combination.</p>
 <p><strong>Related work.</strong> The closest recent study, RAGRouter-Bench,<sup class="cite"><a href="#r15">15</a></sup> compares four complete RAG designs (standard, graph-based, hybrid and iterative) on four collections (Wikipedia, literature, legal and medical) and three question types, with the goal of selecting a design for each collection and query. Table 1 summarises the differences.</p>
 <table>
   <tr><th></th><th>RAGRouter-Bench</th><th>This study</th></tr>
@@ -451,6 +445,11 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>Each watcher flags the 20% of retrievals it rates riskiest. Recall@20% is the share of all failures among the flagged retrievals.</li>
 </ul>
 </div>
+<p><strong>Self-aware and substrate-aware watchers.</strong> We distinguish watchers by what they observe:</p>
+<ul>
+  <li>A self-aware watcher observes the system’s own architecture: the chunking method and the ranking method.</li>
+  <li>A substrate-aware watcher observes what is searched and asked: the text type and the question type.</li>
+</ul>
 <figure id="fig-4">
   <div class="panel"><div id="watchers"></div></div>
   <figcaption><b>Figure 4.</b> Recall@20%: share of all failures among the 20% of retrievals each watcher rates riskiest, on unseen documents. Lines show 95% confidence intervals. Dashed line: random flagging (20%).</figcaption>
@@ -461,7 +460,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>architecture only (self-aware): 34%;</li>
   <li>text type and question type only (substrate-aware): 33%.</li>
 </ul>
-<p>The three-factor watcher outperforms the architecture-only watcher by 7.7 points (95% CI 5.4–9.7) and the substrate-aware watcher by 7.8 points (5.8–9.8). Among the retrievals it flags, 27% failed, about twice the base rate of 13.3%. Including the pairwise interactions from <a href="#rq2">§3.2</a> adds about 1 point.</p>
+<p>The three-factor watcher outperforms the self-aware watcher by 7.7 points (95% CI 5.4–9.7) and the substrate-aware watcher by 7.8 points (5.8–9.8). Among the retrievals it flags, 27% failed, about twice the base rate of 13.3%. Including the pairwise interactions from <a href="#rq2">§3.2</a> adds about 1 point.</p>
 <p><strong>The two kinds of information are complementary.</strong></p>
 <ul>
   <li><strong>Ordering within an architecture.</strong> Within a single architecture, text type and question type rank retrievals by risk as well as the three-factor watcher does (median AUC 0.647 vs 0.646, where AUC is the chance that a randomly chosen failure is rated riskier than a randomly chosen success; 0.5 is chance).</li>

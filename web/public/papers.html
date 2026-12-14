@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research · Wittgenstein</title>
+<style>
+/* Tokens matching research.html and web/src/index.css. */
+:root {
+  --bg: #fbfaf6; --surface-2: #f1efe8; --line: #d9d5ca; --line-soft: #e8e5dc;
+  --ink: #1c1b19; --ink-2: #3e3c38; --ink-3: #6b6862; --ink-4: #95918a; --link: #1f5f8b;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614; --surface-2: #22221f; --line: #3a3934; --line-soft: #2a2a26;
+    --ink: #ecebe6; --ink-2: #c6c4bd; --ink-3: #93908a; --ink-4: #6a6862; --link: #7fb0d6;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink-2);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+}
+main { max-width: 740px; margin: 0 auto; padding: 56px 16px 96px; }
+a { color: var(--link); text-underline-offset: 2px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1 { color: var(--ink); font-size: clamp(28px, 4.6vw, 38px); line-height: 1.18; letter-spacing: -0.02em; margin: 10px 0 32px; font-weight: 600; }
+.entry { border-top: 1px solid var(--line); padding: 24px 0 8px; }
+.kind { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-4); }
+.entry h2 { color: var(--ink); font-size: 22px; line-height: 1.3; letter-spacing: -0.01em; margin: 6px 0 4px; font-weight: 600; }
+.entry h2 a { color: inherit; text-decoration: none; }
+.entry h2 a:hover { text-decoration: underline; text-decoration-color: var(--line); }
+.meta { font-size: 14px; color: var(--ink-3); margin: 0 0 10px; }
+.entry p { margin: 0 0 12px; }
+details { margin: 0 0 16px; }
+summary { cursor: pointer; font-size: 14.5px; color: var(--link); }
+details p { font-size: 15.5px; margin-top: 10px; }
+.sc { font-variant: small-caps; letter-spacing: .02em; }
+</style>
+</head>
+<body>
+<main>
+
+<div class="kicker"><a href="/" style="color:inherit;text-decoration:none">Wittgenstein</a> · Research</div>
+<h1>Research</h1>
+
+<div class="entry">
+  <div class="kind">Study</div>
+  <h2><a href="/research.html">Information Retrieval Failures in Modern LLM Systems</a></h2>
+  <p class="meta">Wittgenstein Research · November 2026</p>
+  <p>How often the evidence an answer needs fails to reach the model, across 283 documents, four question types and 56 retrieval architectures, and how well a watcher can tell in advance which answers are at risk.</p>
+  <p><a href="/research.html">Read the study</a></p>
+</div>
+
+<div class="entry">
+  <div class="kind">Preprint</div>
+  <h2>Tracing Relation-Bearing Evidence Through RAG Pipelines</h2>
+  <p class="meta">Jonah Black and Wahid Nasir · University of Illinois Urbana-Champaign · October 2026</p>
+  <p>Follows the sentences a question depends on through chunking, retrieval, context packing and answer generation, and compares answers from the full source with answers from what was retrieved. Full text coming soon.</p>
+  <details>
+    <summary>Abstract</summary>
+    <p>Retrieval-augmented generation (RAG) systems retrieve text before giving a limited context to a language model. A retrieved passage can be about the right topic while omitting a condition, cause, attribution, or other linked evidence needed to answer a relation-sensitive question. We call this relation-bearing evidence and introduce a discourse-grounded evaluation that uses primary Enhanced Rhetorical Structure Theory (eRST) relations in the Georgetown University Multilayer (GUM) corpus to track this evidence through document segmentation, retrieval, context packing, and answer generation.</p>
+    <p>We evaluate eight flat segmentation methods and three Sentence-250-based reconstruction conditions. Across the eight flat methods, no method retrieves a unit containing all required evidence as its highest-ranked result for more than 0.615 of eligible relations. Even when complete relation-bearing evidence is available among retrieved passages, it can still fail to reach the generator after context packing. ParentChild expands the five highest-ranked retrieved child passages to their associated parent passages, making complete relation evidence available for every reported relation family. Yet only 0.73–0.89 of relations, depending on the family, retain the required evidence after packing into the shared 1000-token context. Across 431 Full Source–Retrieved answer comparisons, 35.5% are judged <span class="sc">materially_different</span>, and 7.7% are order-unstable under answer-order reversal. Retrieved context may add useful detail or enable a more substantive response, but it may also omit or compete with the relation-bearing evidence needed for the question. We refer to the differences between answers generated from the source text and answers generated from retrieved context as Source–Retrieved Divergence. Further, the three Sentence-250 conditions answer the same 76 instances, yet stable <span class="sc">materially_different</span> rates range from 28.9% to 55.3%, and <span class="sc">insufficient_information</span> rates from 11.8% to 32.9%. Source–Retrieved Divergence therefore depends not only on how a document is structured, but on how the pipeline retrieves and interprets evidence. More broadly, these results motivate a need for RAG systems that can recognize when their architectural features may be insufficient to manage the evidence required to answer a query, and that surface such cases for human review.</p>
+  </details>
+  <p><a href="https://anonymous.4open.science/r/relation-RAG-F943/">Code and data</a></p>
+</div>
+
+</main>
+</body>
+</html>

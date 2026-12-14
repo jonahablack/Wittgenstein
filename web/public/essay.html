@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Information Retrieval Can Be Hard · Wittgenstein</title>
+<style>
+/* Tokens matching research.html and web/src/index.css. */
+:root {
+  --bg: #fbfaf6; --surface-2: #f1efe8; --line: #d9d5ca; --line-soft: #e8e5dc;
+  --ink: #1c1b19; --ink-2: #3e3c38; --ink-3: #6b6862; --ink-4: #95918a; --link: #1f5f8b;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614; --surface-2: #22221f; --line: #3a3934; --line-soft: #2a2a26;
+    --ink: #ecebe6; --ink-2: #c6c4bd; --ink-3: #93908a; --ink-4: #6a6862; --link: #7fb0d6;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink-2);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 18px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+main { max-width: 680px; margin: 0 auto; padding: 56px 16px 96px; }
+a { color: var(--link); text-underline-offset: 2px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1 { color: var(--ink); font-size: clamp(28px, 4.6vw, 38px); line-height: 1.18; letter-spacing: -0.02em; margin: 10px 0 10px; font-weight: 600; }
+.dek { font-size: 19px; font-style: italic; color: var(--ink-2); margin: 0 0 12px; }
+.date { font-size: 14px; color: var(--ink-3); margin-bottom: 32px; }
+h2 { color: var(--ink); font-size: 22px; letter-spacing: -0.01em; margin: 48px 0 12px; font-weight: 600; }
+sup a { text-decoration: none; font-size: .75em; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 56px 0 0; }
+ol.notes { font-size: 15px; line-height: 1.55; padding-left: 1.4em; }
+ol.notes li { margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<main>
+
+<div class="kicker"><a href="/" style="color:inherit;text-decoration:none">Wittgenstein</a> · <a href="/papers.html" style="color:inherit;text-decoration:none">Research</a></div>
+<h1>Information Retrieval Can Be Hard</h1>
+<p class="dek">When an AI system answers from your documents, how do you know the answer came from them?</p>
+<div class="date">Jonah Black · December 2026</div>
+
+<h2>The problem</h2>
+
+<p>Some say retrieval-augmented generation (RAG) is dead, killed by agents and large context windows. And for those near the vanguard of the AI crusade, this may be true. But generally speaking, the rate at which organizations adopt new technology lags behind the rate at which it is invented.<sup><a href="#fn1" id="r1">1</a></sup> RAG systems today, despite having reached the tech equivalent of unc status at the ripe age of six years, remain widely in use. In this essay, I discuss some recent theory and findings that inform how we can make AI-mediated information retrieval more transparent and reliable.</p>
+
+<p>In his keynote at ICML 2026, titled “What will be left for us to work on?”, Arvind Narayanan sets out his views on the near-term trajectory of artificial intelligence as it pertains to human work. In particular, he is concerned with “the factors beyond capability that matter for real-world deployment.”<sup><a href="#fn2" id="r2">2</a></sup> He points to the capability–reliability gap described by Rabanser et al. (2026), a growing divide between gains in what models can do and gains in how reliably they do it.<sup><a href="#fn3" id="r3">3</a></sup> Narayanan argues that, at least in the near term, AI must be thought of as a collaborative technology that people work closely with, rather than an autonomous one that operates on its own.</p>
+
+<p>Yet for collaboration with agents to work, people must be able to trust them, and this requires that their limitations be transparent. An agent that performs a task with 98% accuracy must still have its work vetted by a person, especially when the stakes are high. But high levels of reliability threaten to lull reviewers into accepting outputs they otherwise might have questioned.<sup><a href="#fn4" id="r4">4</a></sup> AI-mediated information retrieval, and retrieval-augmented generation in particular, is a textbook case of this.</p>
+
+<p>RAG systems answer a question by searching a collection of documents for relevant passages and handing those passages to a language model, which writes the answer. These systems now sit between people and much of the information they use, both in personal and professional settings.<sup><a href="#fn5" id="r5">5</a>,<a href="#fn6" id="r6">6</a></sup></p>
+
+<h2>Evidence can get lost in transit</h2>
+
+<p>RAG systems often don’t say where an answer came from, and when they do cite sources, it's not guaranteed that their citations are exhaustive. Imagine asking a hospital’s document assistant whether a drug is safe to prescribe. It finds the dosing guidance and answers accordingly, but misses a later clause that rules out the drug for pregnant patients. It is not at first clear why this clause was not included in the evidence used to generate the answer. Perhaps it was phrased in words the search didn’t match, or perhaps it was found but not delivered into context. Whatever the case, nothing in the generated answer itself tells you how evidence was used in the generation process.</p>
+
+<p>A standard RAG pipeline cuts each document into pieces called chunks, ranks the chunks against the question, and passes the top-ranked ones to the model, up to a fixed amount of text. This architecture allows for evidence to potentially get lost at various points in the pipeline. Consider a video transcript in which the speaker says, “My face is breaking out so badly,” and a little later, “I think it’s hormonal.” A user queries, “What skin problem is the speaker describing when she says it’s hormonal?” A good answer will need both sentences, because the second sentence’s “it” refers to the information contained in the first sentence. In one pipeline we tested, these two sentences ended up in different chunks entirely. When the chunks from all 283 documents in our collection were ranked, one came 2nd and the other 7th. A pipeline that passes only the top five chunks to the model, as ours did, therefore provides only one of the two key pieces of information.<sup><a href="#fn7" id="r7">7</a></sup></p>
+
+<p>So how does the model react to missing evidence? In an earlier study, we tracked the evidence each question needed through pipelines like this one, and compared the model’s answer from the retrieved passages with its answer from the original passage.<sup><a href="#fn8" id="r8">8</a></sup> The model was told to use only the text it was given, and to raise a flag if the provided text was not enough to answer the question. When part of the needed evidence never reached the model, it raised a flag in only 7 of 50 cases (14%). When all of it arrived, it never raised one. In the other 43 cases it answered anyway, without saying anything was missing. Some of those answers may have been right, drawing on the evidence it did receive, on reasonable inference, or on what it learned in training. But a reader cannot tell which. When evidence is incomplete, the system should say so, whether or not its answer happens to come out right.</p>
+
+<h2>Why “good” is hard to pin down</h2>
+
+<p>One solution might be to check each answer and decide whether it is correct. But correctness is not an objective metric, and often depends on user context not conveyed in the question as written. Asked how to turn on a feature, a system might give steps that are right for the latest version of an app and wrong for the older version the user has installed. Judging whether an answer is correct is therefore a harder task than it initially seems.</p>
+
+<p>To approximate this, we instead asked whether two answers provided by a model are materially different. In this scenario, one answer came from the original passage (an ‘oracle’ context), and the other from what the pipeline retrieved (a ‘retrieved’ context). The idea was that if careful raters usually agreed on the degree of similarity between the two answers, it could help us identify the conditions under which the pipeline and oracle contexts will yield similar results. But in our observation, raters often did not agree.<sup><a href="#fn8" id="r8b">8</a></sup> In 58 of 90 pairs, human raters agreed on whether the two answers were materially different from each other, little better than the 52% expected by chance.<sup><a href="#fn9" id="r9">9</a></sup> Further, an AI judge given the same task changed its verdict on 33 of 431 pairs (8%) when we swapped which answer it saw first.</p>
+
+<p>Because raters disagreed so often, neither a person reading an answer nor an AI judge comparing two answers is a reliable way to decide whether an answer is correct. A measure of reliability therefore has to come from examining the process that produced the answer, rather than studying trends in the answers themselves. Unlike the correctness of an answer, that process can be checked, or at least estimated, before any answer is written.</p>
+
+<h2>What we measured</h2>
+
+<p>We next tested the search step directly, across multiple different architectures. We used 283 documents from two public and labeled text corpora, GUM and GENTLE, which linguists had annotated to show how sentences relate to each other, and what ambiguous references like “it” or “they” refer to. From those markings, we selected sets of interrelated sentences, and had a language model write a question for each set such that each sentence in the set would be required as detail. We kept a question only if removing any one of its sentences made it unanswerable. A search counted as a success only if every needed sentence reached the model, after chunking, ranking, and context delivery.</p>
+
+<p>We ran 355,656 searches. The documents ranged from essays and news stories to how-to guides and transcribed speech such as podcasts and video blogs. Some questions needed one sentence, some two linked sentences, some every item of a list, and some, like the video-blog question, a sentence that contains a referent to an earlier sentence. Each search used one of 56 architectures, built from chunking and ranking methods in common use, from fixed-size windows to splits chosen by a language model.</p>
+
+<p>Overall, 13.3% of searches failed to deliver the evidence.<sup><a href="#fn7" id="r7b">7</a></sup> Depending on the combination of writing, question and architecture, success ranged from 99% down to 38.5%. Transcribed speech, and questions about “it” or “they”, were hardest on average for every architecture. The architecture that worked best on essays and stories was not the one that worked best on transcribed speech, and no architecture was best everywhere.</p>
+
+<h2>Wittgenstein</h2>
+
+<p>These findings illustrate that whether a RAG system delivers the evidence depends heavily on the question, the architecture and the documents, and that no single architecture is universally preferred. Wittgenstein is designed to mitigate the issues that often occur downstream of these results. It can be thought of as an always-on watcher that runs alongside a RAG system, or an AI-mediated information retrieval system more generally, and selectively alerts the human to possible erroneous answers or missing evidence.</p>
+
+<p>Before the answer is judged, Wittgenstein estimates whether the evidence reached the model. A regression-based risk score, trained on our study, flags the 20% of answers it rates riskiest. On documents it had not seen in training, those flags caught 58% of retrieval failures. We then implemented two further checks to look at the answers the risk score rated safe. The first, which is free, catches searches where the top passage alone fills the context budget, so the model receives nothing. The second, which is optional and more rigorous, sends the passages the model received to a fast, inexpensive classifier that judges whether they contain what the question needs. With both checks, about 82% of failures would receive an alert, while about a quarter of all answers are flagged. Wittgenstein also tells the reviewer when an answer falls into a combination of text, question and architecture where the risk score is known to miss failures.</p>
+
+<p>Checking the retrieved passages still leaves a blind spot, because a check that reads only those passages can’t see what isn’t there, and rereading the whole collection for every question doesn’t scale to corpora with thousands of pages. So when Wittgenstein is connected to a system, it first builds a map of the system’s documents. It divides each document into its sections and labels each section by the kind of information it holds, such as what something is, amounts, exceptions or interactions. For each question, it works out which kinds of sections the question needs and checks whether anything was retrieved from them. If nothing was, it alerts the user to the potential missing context.</p>
+
+<h2>Main takeaways</h2>
+
+<p>First, a retrieval system should be judged on whether the answer generating process is sound, not on how often its final answers happen to be right.</p>
+
+<p>Second, no architecture works best on every kind of text. A setup that works on essays can fail on transcribed speech, so retrieval systems should have their architecture tailored to the kinds of text and questions they will face in practice.</p>
+
+<p>Third, systems should be transparent about the evidential backing for their answers so that humans are empowered to judge for themselves whether or not an answer needs a second look. This is the ultimate premise Wittgenstein is founded on, keeping humans in the loop for important decisions.</p>
+
+<p>You can try it at <a href="https://wittgenstein.onrender.com">wittgenstein.onrender.com</a>, and the full study is at <a href="https://wittgenstein.onrender.com/research.html">wittgenstein.onrender.com/research.html</a>.</p>
+
+<hr>
+
+<h2>Notes</h2>
+<ol class="notes">
+  <li id="fn1">Narayanan, A. &amp; Kapoor, S. (2025). AI as normal technology. Knight First Amendment Institute. <a href="https://knightcolumbia.org/content/ai-as-normal-technology">knightcolumbia.org</a>. <a href="#r1">&#8617;</a></li>
+  <li id="fn2">Narayanan, A. (2026). What will be left for us to work on? Keynote, ICML 2026. <a href="https://www.normaltech.ai/p/what-will-be-left-for-us-to-work">normaltech.ai</a>. <a href="#r2">&#8617;</a></li>
+  <li id="fn3">Rabanser, S., Kapoor, S., Kirgis, P., Liu, K., Utpala, S. &amp; Narayanan, A. (2026). Towards a science of AI agent reliability. <em>ICML 2026.</em> <a href="https://arxiv.org/abs/2602.16666">arXiv:2602.16666</a>. <a href="#r3">&#8617;</a></li>
+  <li id="fn4">Romeo, G. &amp; Conti, D. (2025). Exploring automation bias in human&ndash;AI collaboration: A review and implications for explainable AI. <em>AI &amp; Society.</em> <a href="https://doi.org/10.1007/s00146-025-02422-7">doi:10.1007/s00146-025-02422-7</a>. <a href="#r4">&#8617;</a></li>
+  <li id="fn5">Pichai, S. (2025). Alphabet Q2 2025 earnings: CEO remarks (AI Overviews: over 2 billion monthly users). <a href="https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q2-2025/">blog.google</a>. <a href="#r5">&#8617;</a></li>
+  <li id="fn6">Microsoft (2025). Catch up on meetings with Microsoft 365 Copilot in Teams. <a href="https://support.microsoft.com/en-US/teams/copilot/catch-up-on-meetings-with-microsoft-365-copilot-in-teams">Microsoft Support</a>. <a href="#r6">&#8617;</a></li>
+  <li id="fn7">Wittgenstein Research (2026). Information retrieval can be hard. <a href="https://wittgenstein.onrender.com/research.html">wittgenstein.onrender.com/research.html</a>. <a href="#r7">&#8617;</a></li>
+  <li id="fn8">Black, J. &amp; Nasir, W. (2026). Tracing relation-bearing evidence through RAG pipelines. Preprint. Code and data at <a href="https://anonymous.4open.science/r/relation-RAG-F943/">anonymous.4open.science/r/relation-RAG-F943</a>. The 14% figure is computed from the released per-pair data for the flat chunking methods (203 answer pairs), the conditions for which the study recorded whether the evidence reached the model. The rater figures come from the human validation of 90 pairs, which over-sampled hard cases. <a href="#r8">&#8617;</a></li>
+  <li id="fn9">Across the 180 ratings (90 pairs, two raters each), raters said &ldquo;materially different&rdquo; 108 times (60%) and &ldquo;equivalent&rdquo; 72 times (40%). Two raters choosing at those rates would both say &ldquo;different&rdquo; 36% of the time (0.6 &times; 0.6) and both say &ldquo;equivalent&rdquo; 16% of the time (0.4 &times; 0.4), so they would agree by chance 52% of the time. Agreement beyond chance (Fleiss&rsquo; &kappa;) was 0.26. These figures are computed from the study&rsquo;s individual ratings and are not reported in the preprint. <a href="#r9">&#8617;</a></li>
+</ol>
+
+</main>
+</body>
+</html>

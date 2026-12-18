@@ -207,6 +207,13 @@ sup.cite { font-size: .68em; line-height: 0; margin-left: 1px; }
 sup.cite a { text-decoration: none; }
 .refs li { margin: 4px 0; scroll-margin-top: 24px; }
 .refs { font-size: 14px; color: var(--ink-3); padding-left: 20px; }
+.toggles { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.toggles button { font: inherit; font-size: 12.5px; color: var(--ink-3); background: transparent; border: 1px solid var(--line); border-radius: 3px; padding: 4px 11px; cursor: pointer; }
+.toggles button[aria-pressed="true"] { color: var(--ink); border-color: var(--viz-1); background: color-mix(in srgb, var(--viz-1) 14%, transparent); }
+.morph .dot, .morph .ci, .morph .val { transition: left .7s ease, width .7s ease, opacity .4s ease; }
+.morph .row.na .dot, .morph .row.na .ci { opacity: 0; }
+.morph .row.na .val { color: var(--ink-4); }
+.mb i, .mb span { transition: width .7s ease, left .7s ease; }
 footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -398,28 +405,33 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>controls: the word overlap between question and evidence sentences and document length, plus question length and evidence length (each under 1% of explained deviance).</li>
 </ul>
 <p>We define a factor’s ‘share’ as the increase in deviance when that factor is dropped, divided by the deviance the full model explains.</p></div>
-<p>Each factor contributes independently of the other two. Intervals are 95% confidence intervals from 200 bootstrap resamples of documents, refitting the model each time:</p>
-<ul>
-  <li>architecture: 34%, 28–41 (chunking 26%, ranking 7%, chunking × ranking 1%);</li>
-  <li>text type: 8%, 4–13;</li>
-  <li>question type: 6%, 4–9;</li>
-  <li>controls: question–evidence word overlap 16% (12–19), document length 6% (3–11).</li>
-</ul>
-<p>The architecture’s share exceeds text type’s in every resample. Text type’s exceeds question type’s in only 77% of resamples, so we do not rank those two.</p>
-<p>Much of the architecture’s share comes from a few poor architectures. Dropping the 14 least successful architectures (a quarter) lowers its share to 23%. Dropping the weaker half lowers it to 11%, below text type (15%) and word overlap (26%). Avoiding a poor architecture matters most. Among the better architectures, the text matters as much as the architecture or more.</p>
-<p>Word overlap carries part of the text-type and question-type effects. Without the controls, text type accounts for 22% of explained deviance and question type for 20%. With them, these fall to 8% and 6%. Much of why spoken text and who-or-what questions fail therefore runs through how few words a question shares with its evidence. We report the controlled shares as the effect of text type and question type beyond word overlap, and treat overlap as one route through which they act rather than as a separate cause.</p>
-<p>Figure 2 shows success by text type and question type, averaged over the 56 architectures. Spoken text has the lowest success rate for every question type, and who-or-what questions have the lowest success rate for every text type.</p>
+<p>Each factor contributes independently of the other two (Figure 2). The architecture accounts for 34% of the explained deviance, more than text type in every bootstrap resample of documents. Text type and question type cannot be ranked against each other.</p>
 <figure id="fig-2">
+  <div class="panel">
+    <div class="toggles" id="shares-toggles" role="group" aria-label="Which model">
+      <button data-v="main" aria-pressed="true">All 56 architectures</button>
+      <button data-v="d14">Drop weakest 14</button>
+      <button data-v="d28">Drop weakest 28</button>
+      <button data-v="raw">Without controls</button>
+    </div>
+    <div id="shares" class="morph"></div>
+  </div>
+  <figcaption><b>Figure 2.</b> Each factor’s share of the deviance the model explains. Lines show 95% confidence intervals from 200 bootstrap resamples of documents (all 56 architectures only). The architecture combines chunking (26%), ranking (7%) and their interaction (1%). The buttons refit the model without the 14 or 28 least successful architectures, or without the controls.</figcaption>
+</figure>
+<p>Much of the architecture’s share comes from a few poor architectures. Once the weaker half is dropped, word overlap and text type each explain more than the architecture. Avoiding a poor architecture matters most. Among the better architectures, the text matters as much as the architecture or more.</p>
+<p>Word overlap carries part of the text-type and question-type effects. Without the controls, both shares roughly triple. Much of why spoken text and who-or-what questions fail therefore runs through how few words a question shares with its evidence. We report the controlled shares as the effect of text type and question type beyond word overlap, and treat overlap as one route through which they act rather than as a separate cause.</p>
+<p>Figure 3 shows success by text type and question type, averaged over the 56 architectures. Spoken text has the lowest success rate for every question type, and who-or-what questions have the lowest success rate for every text type.</p>
+<figure id="fig-3">
   <div class="panel">
     <div class="heat" id="heat"></div>
     <div class="scale"><span>lower</span><div class="ramp"></div><span>higher</span><span style="margin-left:12px;display:inline-flex;align-items:center;gap:6px"><span class="swatch-low"></span>below 75%</span></div>
   </div>
-  <figcaption><b>Figure 2.</b> Retrieval success rate (all evidence sentences in the top 5 chunks), by question type (rows) and text type (columns), averaged over the 56 architectures.</figcaption>
+  <figcaption><b>Figure 3.</b> Retrieval success rate (all evidence sentences in the top 5 chunks), by question type (rows) and text type (columns), averaged over the 56 architectures.</figcaption>
 </figure>
-<p>Figure 3 shows success by chunking method, averaged over text types, question types and ranking methods. 250-token chunks that end at sentence or paragraph boundaries perform best, and splits at embedding-similarity drops perform worst. Recent large-scale comparisons likewise find that similarity-based chunking does not outperform simpler splits.<sup class="cite"><a href="#r9">9</a>,<a href="#r10">10</a></sup> This main effect is expected; for a watcher, the relevant question is whether it generalizes to all text and question types (<a href="#rq2">§3.2</a>).</p>
-<figure id="fig-3">
+<p>Figure 4 shows success by chunking method, averaged over text types, question types and ranking methods. 250-token chunks that end at sentence or paragraph boundaries perform best, and splits at embedding-similarity drops perform worst. Recent large-scale comparisons likewise find that similarity-based chunking does not outperform simpler splits.<sup class="cite"><a href="#r9">9</a>,<a href="#r10">10</a></sup> This main effect is expected; for a watcher, the relevant question is whether it generalizes to all text and question types (<a href="#rq2">§3.2</a>).</p>
+<figure id="fig-4">
   <div class="panel"><div id="methods"></div></div>
-  <figcaption><b>Figure 3.</b> Retrieval success rate by chunking method, averaged over text types, question types and ranking methods.</figcaption>
+  <figcaption><b>Figure 4.</b> Retrieval success rate by chunking method, averaged over text types, question types and ranking methods.</figcaption>
 </figure>
 
 <h3 id="rq2">3.2 The best architecture depends on text type and question type</h3>
@@ -454,9 +466,9 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>A self-aware watcher observes the system’s own architecture: the chunking method and the ranking method.</li>
   <li>A substrate-aware watcher observes what is searched and asked: the text type and the question type.</li>
 </ul>
-<figure id="fig-4">
+<figure id="fig-5">
   <div class="panel"><div id="watchers"></div></div>
-  <figcaption><b>Figure 4.</b> Recall@20%: share of all failures among the 20% of retrievals each watcher rates riskiest, on unseen documents. Lines show 95% confidence intervals. Dashed line: random flagging (20%).</figcaption>
+  <figcaption><b>Figure 5.</b> Recall@20%: share of all failures among the 20% of retrievals each watcher rates riskiest, on unseen documents. Lines show 95% confidence intervals. Dashed line: random flagging (20%).</figcaption>
 </figure>
 <p>Recall@20% by watcher:</p>
 <ul>
@@ -476,21 +488,26 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 <h3 id="misses">3.4 Failures the watcher missed share four retrieval-level properties</h3>
 <div class="how"><p>Method: at the 20% flag rate, the three-factor watcher misses 59% of failures. We compare these missed failures with the retrievals it rated low-risk (the 80% it did not flag) that succeeded. Using the annotated evidence sentences, we test each retrieval for the four properties defined below.</p>
 </div>
-<p>No single property is present in every missed failure, but 98.5% show at least one. A failure can show several, so the shares below add up to more than 100% (Figure 5 compares each with the low-risk successes):</p>
+<p>No single property is present in every missed failure, but 98.5% show at least one. A failure can show several, so the shares below add up to more than 100% (Figure 6 compares each with the low-risk successes):</p>
 <ul>
   <li><strong>Crowding:</strong> 3 or more of the top 5 chunks come from other documents (66% of missed failures).</li>
   <li><strong>Near miss:</strong> a chunk containing evidence is ranked 6th–10th, just below the cut-off (56%).</li>
   <li><strong>Low overlap:</strong> question–evidence word overlap is in the bottom quartile of all retrievals (41%).</li>
   <li><strong>Split evidence:</strong> no single chunk of the document contains all evidence sentences (17%).</li>
 </ul>
-<figure id="fig-5">
+<figure id="fig-6">
   <div class="panel">
+    <div class="toggles" id="miss-toggles" role="group" aria-label="Chunks passed to the model">
+      <button data-k="3">Top 3 chunks</button>
+      <button data-k="5" aria-pressed="true">Top 5 (main)</button>
+      <button data-k="10">Top 10</button>
+    </div>
     <div class="legend"><span><i class="sq" style="background:var(--viz-1)"></i>Missed failures</span><span><i class="sq" style="background:var(--ink-4)"></i>Low-risk successes</span></div>
     <div id="misses-chart"></div>
   </div>
-  <figcaption><b>Figure 5.</b> Share of retrievals with each property. A near miss is defined only for failures, so it has no comparison bar.</figcaption>
+  <figcaption><b>Figure 6.</b> Share of retrievals with each property. A near miss is defined only for failures, so it has no comparison bar. The buttons recompute every property at other cut-offs (1,000-token budget).</figcaption>
 </figure>
-<p>Low overlap and split evidence are the most stable of the four properties across values of <em>k</em> and budget. Crowding and near miss are defined relative to the cut-off, so they shift with it (<a href="#checks">§5</a>, check 8).</p>
+<p>Low overlap and split evidence are the most stable of the four properties across values of <em>k</em> and budget. Crowding and near miss are defined relative to the cut-off, so they shift with it (Figure 6 buttons; <a href="#checks">§5</a>, check 8).</p>
 <p>The most frequent combination, in 15% of missed failures, is crowding with a near miss: chunks from other documents push the evidence chunk just below rank 5. Missed failures are also concentrated: half come from 9.8% of questions (622 of 6,351), and 31% come from questions that fail in at least half of the 56 architectures.</p>
 <p><strong>The properties vary within categories.</strong> Each property depends on the individual question, the individual document and the rest of the collection. Two retrievals with identical text type, question type and architecture can differ in how many other documents use similar vocabulary; near-duplicate documents are a known source of retrieval errors, for example among financial filings.<sup class="cite"><a href="#r19">19</a></sup> Among low-risk retrievals, a model using these properties reaches an AUC of 0.81 on unseen documents. However, the properties are computed from the annotated evidence, which a deployed watcher does not have. <a href="#future">Section 7</a> describes signals that approximate them from the ranked list alone.</p>
 
@@ -534,9 +551,23 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Do question types overlap?</strong> About 1 in 6 single-fact, connected and list questions target a sentence containing a pronoun whose antecedent lies elsewhere. Their success rate matches the others, and excluding them changes no result.</li>
   <li><strong>Does style vary within a document?</strong> Reassigning each question the text type of the 400 words around its evidence, instead of the whole document, leaves spoken text the hardest type in 164 of 171 comparisons.</li>
   <li><strong>Does the rest of the collection matter?</strong> Restricting retrieval to documents of the same genre (14–26 instead of 283) raised success from 87% to 90%; spoken text and who-or- what questions remained the hardest.</li>
-  <li><strong>Do the shares depend on <em>k</em> and the budget?</strong> Partly. At <em>k</em> = 3, 5 and 10 with budgets of 1,000 and 2,000 tokens, the architecture has the largest share in five of six settings (21–35%). As the budget loosens, its share falls and text type’s rises, to 16% at <em>k</em> = 10 and 2,000 tokens, where word overlap (24%) overtakes the architecture. At a 500-token budget the architecture accounts for 85%, because the budget excludes larger chunks however they are ranked; we treat that setting as degenerate. The three-factor watcher’s recall@20% stays between 38% and 46% at budgets of 1,000 and 2,000 tokens.</li>
-  <li><strong>Are the four properties of <a href="#misses">§3.4</a> stable?</strong> Low overlap and split evidence are. Across the same six settings, low overlap appears in 39–47% of missed failures (against about 22% of low-risk successes) and split evidence in 15–20% (against 2–4%). Crowding (at least 60% of the top <em>k</em> chunks from other documents) and near miss (an evidence chunk ranked just below the cut-off) are defined relative to <em>k</em>, so they shift with it: crowding rises from 50–60% of missed failures at <em>k</em> = 3 to 86–91% at <em>k</em> = 10. At least one property appears in 85–99% of missed failures.</li>
+  <li><strong>Do the shares depend on <em>k</em> and the budget?</strong> Partly (Figure 7). At budgets of 1,000 and 2,000 tokens the architecture has the largest share in five of six settings. As the budget loosens, its share falls and text type’s rises, and at <em>k</em> = 10 with 2,000 tokens word overlap overtakes the architecture. At a 500-token budget the architecture accounts for 85%, because the budget excludes larger chunks however they are ranked; we treat that setting as degenerate. The three-factor watcher’s recall@20% stays between 38% and 46%.</li>
+  <li><strong>Are the four properties of <a href="#misses">§3.4</a> stable?</strong> Low overlap and split evidence are. Crowding and near miss are defined relative to <em>k</em>, so they shift with it (Figure 6 buttons). At least one property appears in 85–99% of missed failures in every setting.</li>
 </ol>
+<figure id="fig-7">
+  <div class="panel">
+    <div class="toggles" id="kb-toggles" role="group" aria-label="Chunks and token budget">
+      <button data-v="3_1000">Top 3 · 1,000</button>
+      <button data-v="3_2000">Top 3 · 2,000</button>
+      <button data-v="5_1000" aria-pressed="true">Top 5 · 1,000 (main)</button>
+      <button data-v="5_2000">Top 5 · 2,000</button>
+      <button data-v="10_1000">Top 10 · 1,000</button>
+      <button data-v="10_2000">Top 10 · 2,000</button>
+    </div>
+    <div id="kb" class="morph"></div>
+  </div>
+  <figcaption><b>Figure 7.</b> Share of explained deviance at other values of <em>k</em> (chunks passed to the model) and token budget. Each button refits the model of <a href="#rq1">§3.1</a> with success redefined at that setting.</figcaption>
+</figure>
 
 <h2 id="limits"><span class="sn">6</span>Limitations</h2>
 <ul>
@@ -779,17 +810,29 @@ document.getElementById("heat").innerHTML = `<div></div>` + cols.map(c => `<div 
       <div class="bg" style="opacity:${a.toFixed(2)}"></div><span class="num">${pct(v)}</span></div>`;
   }).join("")).join("");
 
-const MISS = [
-  ["Crowding", "3+ of the top 5 chunks from other documents", 0.657, 0.322],
-  ["Near miss", "an evidence chunk ranked 6th–10th", 0.558, null],
-  ["Low overlap", "bottom-quartile question–evidence word overlap", 0.405, 0.226],
-  ["Split evidence", "no single chunk holds all evidence sentences", 0.169, 0.037],
-];
-document.getElementById("misses-chart").innerHTML = `<div class="mbars">` + MISS.map(([l, d, a, b]) =>
-  `<div class="mrow"><div class="ml">${l}<small>${d}</small></div><div>
-     <div class="mb"><i style="width:${a * 100}%;background:var(--viz-1)"></i><span style="left:${a * 100}%">${pct(a)}</span></div>
-     ${b == null ? "" : `<div class="mb"><i style="width:${b * 100}%;background:var(--ink-4)"></i><span style="left:${b * 100}%">${pct(b)}</span></div>`}
+const MISS_K = {
+  3: { d: ["2+ of the top 3 chunks from other documents", "an evidence chunk ranked 4th–6th"], v: [[.501, .163], [.268, null], [.390, .222], [.157, .027]] },
+  5: { d: ["3+ of the top 5 chunks from other documents", "an evidence chunk ranked 6th–10th"], v: [[.657, .322], [.558, null], [.405, .226], [.169, .037]] },
+  10: { d: ["6+ of the top 10 chunks from other documents", "an evidence chunk ranked 11th–20th"], v: [[.860, .650], [.107, null], [.410, .228], [.171, .043]] },
+};
+const MISS_L = [["Crowding", 0], ["Near miss", 1], ["Low overlap", "bottom-quartile question–evidence word overlap"], ["Split evidence", "no single chunk holds all evidence sentences"]];
+const missEl = document.getElementById("misses-chart");
+missEl.innerHTML = `<div class="mbars">` + MISS_L.map(([l, d], i) =>
+  `<div class="mrow"><div class="ml">${l}<small>${typeof d === "string" ? d : ""}</small></div><div>
+     <div class="mb"><i style="width:0;background:var(--viz-1)"></i><span style="left:0"></span></div>
+     ${i === 1 ? "" : `<div class="mb"><i style="width:0;background:var(--ink-4)"></i><span style="left:0"></span></div>`}
    </div></div>`).join("") + `</div>`;
+function setMiss(k) {
+  const m = MISS_K[k];
+  [...missEl.querySelectorAll(".mrow")].forEach((row, i) => {
+    if (i < 2) row.querySelector("small").textContent = m.d[i];
+    [...row.querySelectorAll(".mb")].forEach((mb, j) => {
+      const v = m.v[i][j]; mb.querySelector("i").style.width = v * 100 + "%";
+      const sp = mb.querySelector("span"); sp.style.left = v * 100 + "%"; sp.textContent = pct(v);
+    });
+  });
+}
+setMiss(5); wireToggles("miss-toggles", "k", setMiss);
 
 document.querySelectorAll(".strip").forEach(el => {
   const both = +el.dataset.both, one = +el.dataset.one;
@@ -797,6 +840,45 @@ document.querySelectorAll(".strip").forEach(el => {
   el.setAttribute("aria-label", `${both} of 56 architectures retrieved both evidence sentences, ${one} retrieved one, ${56 - both - one} returned neither`);
   el.innerHTML = Array.from({ length: 56 }, (_, i) => `<i class="${i < both ? "both" : i < both + one ? "one" : ""}"></i>`).join("");
 });
+
+function morphChart(el, labels, lo, hi, ticks) {
+  const x = v => ((v - lo) / (hi - lo)) * 100;
+  const grid = ticks.map(t => `<div class="grid-line" style="left:${x(t)}%"></div>`).join("");
+  el.innerHTML = labels.map(l => `<div class="row"><div class="lab">${l}</div><div class="track">${grid}<div class="ci"></div><div class="dot"></div><div class="val num"></div></div></div>`).join("") +
+    `<div class="axis"><div></div><div class="ticks">${ticks.map(t => `<span style="left:${x(t)}%">${pct(t)}</span>`).join("")}</div></div>`;
+  const rows = [...el.querySelectorAll(".row")];
+  return vals => vals.forEach((r, i) => {
+    const row = rows[i], ci = row.querySelector(".ci"), dot = row.querySelector(".dot"), val = row.querySelector(".val");
+    row.classList.toggle("na", r.v == null);
+    if (r.v == null) { val.textContent = "not in model"; val.style.left = "0%"; return; }
+    dot.style.left = x(r.v) + "%"; dot.title = `${labels[i]}: ${pct(r.v)}`;
+    if (r.lo != null) { ci.style.left = x(r.lo) + "%"; ci.style.width = (x(r.hi) - x(r.lo)) + "%"; ci.style.opacity = 1; }
+    else { ci.style.left = x(r.v) + "%"; ci.style.width = "0%"; ci.style.opacity = 0; }
+    val.style.left = x(r.hi ?? r.v) + "%"; val.textContent = pct(r.v);
+  });
+}
+function wireToggles(id, attr, fn) {
+  const bs = [...document.querySelectorAll(`#${id} button`)];
+  bs.forEach(b => b.addEventListener("click", () => { bs.forEach(o => o.setAttribute("aria-pressed", o === b)); fn(b.dataset[attr]); }));
+}
+const SHARE_LABELS = ["Architecture", "Word overlap (control)", "Text type", "Question type", "Document length (control)"];
+const SHARES = {
+  main: [{ v: .342, lo: .276, hi: .405 }, { v: .162, lo: .118, hi: .189 }, { v: .084, lo: .039, hi: .132 }, { v: .061, lo: .040, hi: .085 }, { v: .061, lo: .028, hi: .107 }],
+  d14: [{ v: .235 }, { v: .227 }, { v: .124 }, { v: .089 }, { v: .024 }],
+  d28: [{ v: .110 }, { v: .263 }, { v: .154 }, { v: .112 }, { v: .005 }],
+  raw: [{ v: .442 }, { v: null }, { v: .215 }, { v: .204 }, { v: null }],
+};
+const setShares = morphChart(document.getElementById("shares"), SHARE_LABELS, 0, 0.5, [0, 0.1, 0.2, 0.3, 0.4]);
+setShares(SHARES.main); wireToggles("shares-toggles", "v", v => setShares(SHARES[v]));
+
+const KB = {
+  "3_1000": [.281, .186, .073, .084], "3_2000": [.296, .225, .085, .099],
+  "5_1000": [.342, .162, .084, .061], "5_2000": [.244, .236, .125, .083],
+  "10_1000": [.352, .155, .092, .057], "10_2000": [.206, .240, .163, .071],
+};
+const setKB = morphChart(document.getElementById("kb"), SHARE_LABELS.slice(0, 4), 0, 0.5, [0, 0.1, 0.2, 0.3, 0.4]);
+const kb = k => setKB(KB[k].map(v => ({ v })));
+kb("5_1000"); wireToggles("kb-toggles", "v", kb);
 </script>
 </body>
 </html>

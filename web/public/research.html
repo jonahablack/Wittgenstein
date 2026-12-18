@@ -306,7 +306,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 
 <h2 id="findings">Findings</h2>
 <ul>
-  <li><strong>All three factors affect retrieval, but the architecture affects it most.</strong> Of the deviance explained by our model, the architecture accounts for 34%, text type for 8% and question type for 6%. Spoken text and questions that hinge on a pronoun (“who-or-what”) have the lowest success rates.</li>
+  <li><strong>All three factors affect retrieval, but the architecture affects it most, mainly through a few poor choices.</strong> Of the deviance explained by our model, the architecture accounts for 34% (95% CI 28–41), text type for 8% (4–13) and question type for 6% (4–9). Among the better half of architectures, the architecture accounts for only 11%, less than text type (15%). Spoken text and questions that hinge on a pronoun (“who-or-what”) have the lowest success rates.</li>
   <li><strong>The best architecture depends on text type and question type.</strong> Architecture rankings agree only moderately across the 16 text-type × question-type combinations (mean rank correlation 0.65). For 70 pairs of architectures, the order reverses between two combinations, with non-overlapping 95% confidence intervals in both.</li>
   <li><strong>A watcher that uses all three factors flags the most failures.</strong> When each watcher flags its riskiest 20% of retrievals, the three-factor watcher catches 41% of failures, compared with 34% for the architecture alone and 33% for text type and question type alone (random flagging: 20%). Text type and question type order retrievals by risk within an architecture; the architecture sets each architecture’s overall failure rate.</li>
   <li><strong>The remaining failures share four retrieval-level properties.</strong> The three-factor watcher misses 59% of failures. Of these, 98.5% show at least one of the following four properties: the top 5 chunks are dominated by other documents, an evidence chunk is ranked just below the cut-off (6th–10th), the question shares few key words with the evidence, or chunking splits evidence into parts that should be interpreted together. These properties vary between individual questions and documents, not between categories, so detecting them requires signals computed from each retrieval.</li>
@@ -398,13 +398,15 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>two controls: the word overlap between question and evidence sentences, and document length.</li>
 </ul>
 <p>We define a factor’s ‘share’ as the increase in deviance when that factor is dropped, divided by the deviance the full model explains.</p></div>
-<p>Each factor contributes independently of the other two:</p>
+<p>Each factor contributes independently of the other two. Intervals are 95% confidence intervals from 200 bootstrap resamples of documents, refitting the model each time:</p>
 <ul>
-  <li>architecture: 34% (chunking 26%, ranking 7%, chunking × ranking 1%);</li>
-  <li>text type: 8%;</li>
-  <li>question type: 6%;</li>
-  <li>controls: question–evidence word overlap 16%, document length 6%.</li>
+  <li>architecture: 34%, 28–41 (chunking 26%, ranking 7%, chunking × ranking 1%);</li>
+  <li>text type: 8%, 4–13;</li>
+  <li>question type: 6%, 4–9;</li>
+  <li>controls: question–evidence word overlap 16% (12–19), document length 6% (3–11).</li>
 </ul>
+<p>The architecture’s share exceeds text type’s in every resample. Text type’s exceeds question type’s in only 77% of resamples, so we do not rank those two.</p>
+<p>Much of the architecture’s share comes from a few poor architectures. Dropping the 14 least successful architectures (a quarter) lowers its share to 23%. Dropping the weaker half lowers it to 11%, below text type (15%) and word overlap (26%). Avoiding a poor architecture matters most. Among the better architectures, the text matters as much as the architecture or more.</p>
 <p>Figure 2 shows success by text type and question type, averaged over the 56 architectures. Spoken text has the lowest success rate for every question type, and who-or-what questions have the lowest success rate for every text type.</p>
 <figure id="fig-2">
   <div class="panel">
@@ -443,6 +445,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>Each watcher is a logistic regression on a different subset of the three factors (eight subsets in total; <a href="#appendix-b">Appendix B</a>).</li>
   <li>We train on four-fifths of the documents and test on the remaining fifth, rotating over five folds, so every prediction is for a document the watcher has not seen.</li>
   <li>Each watcher flags the 20% of retrievals it rates riskiest. Recall@20% is the share of all failures among the flagged retrievals.</li>
+  <li>The three-factor watcher uses all three factors and their pairwise interactions.</li>
 </ul>
 </div>
 <p><strong>Self-aware and substrate-aware watchers.</strong> We distinguish watchers by what they observe:</p>
@@ -456,11 +459,11 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 </figure>
 <p>Recall@20% by watcher:</p>
 <ul>
-  <li>all three factors: 41%;</li>
+  <li>all three factors with pairwise interactions (the three-factor watcher): 41%;</li>
   <li>architecture only (self-aware): 34%;</li>
   <li>text type and question type only (substrate-aware): 33%.</li>
 </ul>
-<p>The three-factor watcher outperforms the self-aware watcher by 7.7 points (95% CI 5.4–9.7) and the substrate-aware watcher by 7.8 points (5.8–9.8). Among the retrievals it flags, 27% failed, about twice the base rate of 13.3%. Including the pairwise interactions from <a href="#rq2">§3.2</a> adds about 1 point.</p>
+<p>The three-factor watcher outperforms the self-aware watcher by 7.7 points (95% CI 5.4–9.7) and the substrate-aware watcher by 7.8 points (5.8–9.8). Among the retrievals it flags, 27% failed, about twice the base rate of 13.3%. Without the pairwise interactions from <a href="#rq2">§3.2</a>, the watcher reaches 40%.</p>
 <p><strong>The two kinds of information are complementary.</strong></p>
 <ul>
   <li><strong>Ordering within an architecture.</strong> Within a single architecture, text type and question type rank retrievals by risk as well as the three-factor watcher does (median AUC 0.647 vs 0.646, where AUC is the chance that a randomly chosen failure is rated riskier than a randomly chosen success; 0.5 is chance).</li>
@@ -486,6 +489,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   </div>
   <figcaption><b>Figure 5.</b> Share of retrievals with each property. A near miss is defined only for failures, so it has no comparison bar.</figcaption>
 </figure>
+<p>Low overlap and split evidence are the most stable of the four properties across values of <em>k</em> and budget. Crowding and near miss are defined relative to the cut-off, so they shift with it (<a href="#checks">§5</a>, check 8).</p>
 <p>The most frequent combination, in 15% of missed failures, is crowding with a near miss: chunks from other documents push the evidence chunk just below rank 5. Missed failures are also concentrated: half come from 9.8% of questions (622 of 6,351), and 31% come from questions that fail in at least half of the 56 architectures.</p>
 <p><strong>The properties vary within categories.</strong> Each property depends on the individual question, the individual document and the rest of the collection. Two retrievals with identical text type, question type and architecture can differ in how many other documents use similar vocabulary; near-duplicate documents are a known source of retrieval errors.<sup class="cite"><a href="#r19">19</a></sup> Among low-risk retrievals, a model using these properties reaches an AUC of 0.81 on unseen documents. However, the properties are computed from the annotated evidence, which a deployed watcher does not have. <a href="#future">Section 7</a> describes signals that approximate them from the ranked list alone.</p>
 
@@ -521,7 +525,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 </div>
 
 <h2 id="checks"><span class="sn">5</span>Robustness checks</h2>
-<p>None of the following checks changes the conclusions of <a href="#rq1">§3.1</a> or <a href="#rq2">§3.2</a>. Sections 3.3 and 3.4 were evaluated on the main data only.</p>
+<p>Checks 1–6 do not change the conclusions of <a href="#rq1">§3.1</a> or <a href="#rq2">§3.2</a>, and were run for those sections only. Checks 7 and 8 rerun <a href="#rq1">§3.1</a>, <a href="#rq3">§3.3</a> and <a href="#misses">§3.4</a> at other values of <em>k</em> and budget.</p>
 <ol>
   <li><strong>Does seeing the evidence make generated questions easier?</strong> No. 1,000 additional questions generated with the evidence sentence hidden succeeded at the same rate (85.5%) as matched questions generated with it visible (84.8%).</li>
   <li><strong>Does the answerability filter retain only easy questions?</strong> No. Under template wording, questions that passed the filter were slightly harder to retrieve for than questions that failed it.</li>
@@ -529,6 +533,8 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Do question types overlap?</strong> About 1 in 6 single-fact, connected and list questions target a sentence containing a pronoun whose antecedent lies elsewhere. Their success rate matches the others, and excluding them changes no result.</li>
   <li><strong>Does style vary within a document?</strong> Reassigning each question the text type of the 400 words around its evidence, instead of the whole document, leaves spoken text the hardest type in 164 of 171 comparisons.</li>
   <li><strong>Does the rest of the collection matter?</strong> Restricting retrieval to documents of the same genre (14–26 instead of 283) raised success from 87% to 90%; spoken text and who-or- what questions remained the hardest.</li>
+  <li><strong>Do the shares depend on <em>k</em> and the budget?</strong> Partly. At <em>k</em> = 3, 5 and 10 with budgets of 1,000 and 2,000 tokens, the architecture has the largest share in five of six settings (21–35%). As the budget loosens, its share falls and text type’s rises, to 16% at <em>k</em> = 10 and 2,000 tokens, where word overlap (24%) overtakes the architecture. At a 500-token budget the architecture accounts for 85%, because the budget excludes larger chunks however they are ranked; we treat that setting as degenerate. The three-factor watcher’s recall@20% stays between 38% and 46% at budgets of 1,000 and 2,000 tokens.</li>
+  <li><strong>Are the four properties of <a href="#misses">§3.4</a> stable?</strong> Low overlap and split evidence are. Across the same six settings, low overlap appears in 39–47% of missed failures (against about 22% of low-risk successes) and split evidence in 15–20% (against 2–4%). Crowding (at least 60% of the top <em>k</em> chunks from other documents) and near miss (an evidence chunk ranked just below the cut-off) are defined relative to <em>k</em>, so they shift with it: crowding rises from 50–60% of missed failures at <em>k</em> = 3 to 86–91% at <em>k</em> = 10. At least one property appears in 85–99% of missed failures.</li>
 </ol>
 
 <h2 id="limits"><span class="sn">6</span>Limitations</h2>
@@ -537,7 +543,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>The watchers in <a href="#rq3">§3.3</a> were evaluated offline on logged retrievals, not in a deployed system, and use only the three factors.</li>
   <li>All questions were generated by a language model. The next stage uses human-written questions from public question-answering datasets.</li>
   <li>We score retrieval, not the generated answer.</li>
-  <li>k (5) and the token budget (1,000) were fixed. In a diagnostic run, raising k to 10 increased success from 86.5% to 87.2%, and doubling the budget increased it to 90.9%. In 36% of failures the evidence was among the top 5 chunks but did not fit the budget (<a href="#future">§7</a>).</li>
+  <li>The main analysis fixes k (5) and the token budget (1,000). Checks 7 and 8 (<a href="#checks">§5</a>) rerun it at other settings. In a diagnostic run, raising k to 10 increased success from 86.5% to 87.2%, and doubling the budget increased it to 90.9%. In 36% of failures the evidence was among the top 5 chunks but did not fit the budget (<a href="#future">§7</a>).</li>
   <li>The documents are short and in English, and some text-type × question-type combinations are small (for example, 34 who-or-what questions on instructional text).</li>
 </ul>
 
@@ -635,7 +641,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li><strong>Hybrid retrieval with reranking</strong> fuses BM25 and dense rankings by reciprocal rank fusion, then rescores the top 20 with a cross-encoder. This is the configuration practitioners most often recommend. Azure AI Search documents hybrid search with semantic reranking as its classic RAG pattern,<sup class="cite"><a href="#r34">34</a></sup> an EMNLP 2024 study of RAG design found reranking necessary,<sup class="cite"><a href="#r35">35</a></sup> and Anthropic obtained its lowest retrieval failure rates by combining embeddings, BM25 and reranking.<sup class="cite"><a href="#r24">24</a></sup> Enterprise intent to adopt hybrid retrieval roughly tripled within one quarter in a 2026 industry survey.<sup class="cite"><a href="#r36">36</a></sup></li>
 </ul>
 <p><strong>The example architectures.</strong> The architectures in <a href="#fig-1">Figure 1</a> and <a href="#t5">Table 5</a> mark three points in this space. 250-token chunks with hybrid retrieval and reranking approximate a well-configured production pipeline. 100-token chunks with BM25 are a minimal baseline. LLM-chosen splits are the most expensive content-aware chunking.</p>
-<p><strong>Fixed settings.</strong> We fix <em>k</em> = 5 and a 1,000-token budget so that only the three factors vary. The best chunk size varied by dataset in NVIDIA’s comparison,<sup class="cite"><a href="#r29">29</a></sup> which is one reason to treat the architecture as a factor rather than fix it. A diagnostic run that varies <em>k</em> and the budget is reported in <a href="#limits">§6</a>.</p>
+<p><strong>Fixed settings.</strong> We fix <em>k</em> = 5 and a 1,000-token budget so that only the three factors vary. The best chunk size varied by dataset in NVIDIA’s comparison,<sup class="cite"><a href="#r29">29</a></sup> which is one reason to treat the architecture as a factor rather than fix it. Results at other values of <em>k</em> and budget are reported in <a href="#checks">§5</a> (checks 7 and 8).</p>
 
 <h2 id="appendix-b"><span class="sn">B</span>Appendix B: All eight watchers</h2>
 <table class="num">

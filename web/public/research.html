@@ -348,7 +348,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 <p class="tcap" id="t2"><b>Table 2.</b> The three factors: 4 × 4 × 56 = 896 combinations.</p>
 
 <h3 id="s21">2.1 Text types</h3>
-<p>We use 283 English documents (mean length about 1,000 words) from the GUM and GENTLE corpora.<sup class="cite"><a href="#r16">16</a>,<a href="#r17">17</a></sup> Both corpora contain annotated discourse relations (which sentence elaborates, explains or follows from which) and coreference (which expression each pronoun refers to). We use these annotations to identify the evidence sentences that each question requires. Further, we classify texts by writing style rather than topic: for each document we count linguistic features such as pronouns, questions, contractions, mean word length and past-tense verbs, and cluster documents on these counts.<sup class="cite"><a href="#r18">18</a></sup></p>
+<p>We use 283 English documents (mean length about 1,000 words) from the GUM and GENTLE corpora.<sup class="cite"><a href="#r16">16</a>,<a href="#r17">17</a></sup> Both corpora contain annotated discourse relations (which sentence elaborates, explains or follows from which) and coreference (which expression each pronoun refers to). We use these annotations to identify the evidence sentences that each question requires. We did not annotate the documents ourselves. GUM was annotated in a university classroom project, with a final consistency review by one of its authors, and GENTLE by its authors.<sup class="cite"><a href="#r16">16</a>,<a href="#r17">17</a></sup> Each question’s evidence follows from these annotations by fixed rules (<a href="#limits">§6</a> reports their published agreement). Further, we classify texts by writing style rather than topic: for each document we count linguistic features such as pronouns, questions, contractions, mean word length and past-tense verbs, and cluster documents on these counts.<sup class="cite"><a href="#r18">18</a></sup></p>
 <table>
   <tr><th>Text type</th><th class="r">Documents</th><th>Typical sources</th></tr>
   <tr><td>Informational</td><td class="r num">123</td><td>academic writing, essays, speeches, travel guides</td></tr>
@@ -389,13 +389,13 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 
 <h2 id="results"><span class="sn">3</span>Results</h2>
 
-<h3 id="rq1">3.1 Although all three factors affect retrieval, we find that the architecture is the greatest factor</h3>
+<h3 id="rq1">3.1 All three factors affect retrieval, and the architecture matters most, mainly through a few poor choices</h3>
 <div class="how"><p>Method: a penalised logistic regression predicts retrieval success from:</p>
 <ul>
   <li>text type;</li>
   <li>question type;</li>
   <li>chunking method, ranking method and their interaction (the architecture);</li>
-  <li>two controls: the word overlap between question and evidence sentences, and document length.</li>
+  <li>controls: the word overlap between question and evidence sentences and document length, plus question length and evidence length (each under 1% of explained deviance).</li>
 </ul>
 <p>We define a factor’s ‘share’ as the increase in deviance when that factor is dropped, divided by the deviance the full model explains.</p></div>
 <p>Each factor contributes independently of the other two. Intervals are 95% confidence intervals from 200 bootstrap resamples of documents, refitting the model each time:</p>
@@ -407,6 +407,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 </ul>
 <p>The architecture’s share exceeds text type’s in every resample. Text type’s exceeds question type’s in only 77% of resamples, so we do not rank those two.</p>
 <p>Much of the architecture’s share comes from a few poor architectures. Dropping the 14 least successful architectures (a quarter) lowers its share to 23%. Dropping the weaker half lowers it to 11%, below text type (15%) and word overlap (26%). Avoiding a poor architecture matters most. Among the better architectures, the text matters as much as the architecture or more.</p>
+<p>Word overlap carries part of the text-type and question-type effects. Without the controls, text type accounts for 22% of explained deviance and question type for 20%. With them, these fall to 8% and 6%. Much of why spoken text and who-or-what questions fail therefore runs through how few words a question shares with its evidence. We report the controlled shares as the effect of text type and question type beyond word overlap, and treat overlap as one route through which they act rather than as a separate cause.</p>
 <p>Figure 2 shows success by text type and question type, averaged over the 56 architectures. Spoken text has the lowest success rate for every question type, and who-or-what questions have the lowest success rate for every text type.</p>
 <figure id="fig-2">
   <div class="panel">
@@ -491,7 +492,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
 </figure>
 <p>Low overlap and split evidence are the most stable of the four properties across values of <em>k</em> and budget. Crowding and near miss are defined relative to the cut-off, so they shift with it (<a href="#checks">§5</a>, check 8).</p>
 <p>The most frequent combination, in 15% of missed failures, is crowding with a near miss: chunks from other documents push the evidence chunk just below rank 5. Missed failures are also concentrated: half come from 9.8% of questions (622 of 6,351), and 31% come from questions that fail in at least half of the 56 architectures.</p>
-<p><strong>The properties vary within categories.</strong> Each property depends on the individual question, the individual document and the rest of the collection. Two retrievals with identical text type, question type and architecture can differ in how many other documents use similar vocabulary; near-duplicate documents are a known source of retrieval errors.<sup class="cite"><a href="#r19">19</a></sup> Among low-risk retrievals, a model using these properties reaches an AUC of 0.81 on unseen documents. However, the properties are computed from the annotated evidence, which a deployed watcher does not have. <a href="#future">Section 7</a> describes signals that approximate them from the ranked list alone.</p>
+<p><strong>The properties vary within categories.</strong> Each property depends on the individual question, the individual document and the rest of the collection. Two retrievals with identical text type, question type and architecture can differ in how many other documents use similar vocabulary; near-duplicate documents are a known source of retrieval errors, for example among financial filings.<sup class="cite"><a href="#r19">19</a></sup> Among low-risk retrievals, a model using these properties reaches an AUC of 0.81 on unseen documents. However, the properties are computed from the annotated evidence, which a deployed watcher does not have. <a href="#future">Section 7</a> describes signals that approximate them from the ranked list alone.</p>
 
 <h2 id="cases"><span class="sn">4</span>Case studies</h2>
 <p>Each question below was run through all 56 architectures. Each square is one architecture.</p>
@@ -544,6 +545,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li>All questions were generated by a language model. The next stage uses human-written questions from public question-answering datasets.</li>
   <li>We score retrieval, not the generated answer.</li>
   <li>The main analysis fixes k (5) and the token budget (1,000). Checks 7 and 8 (<a href="#checks">§5</a>) rerun it at other settings. In a diagnostic run, raising k to 10 increased success from 86.5% to 87.2%, and doubling the budget increased it to 90.9%. In 36% of failures the evidence was among the top 5 chunks but did not fit the budget (<a href="#future">§7</a>).</li>
+  <li>The evidence comes from the corpora’s annotations, which carry their own errors. On a double-annotated 10% sample, GENTLE’s coreference agrees with its gold annotation at an average F-score of 73.<sup class="cite"><a href="#r17">17</a></sup> In GUM, two annotators agreed at F1 92.3 on identifying discourse markers and 90 on linking them to relations, over 36 documents.<sup class="cite"><a href="#r22">22</a></sup> We found no published agreement figure for the discourse relations themselves.</li>
   <li>The documents are short and in English, and some text-type × question-type combinations are small (for example, 34 who-or-what questions on instructional text).</li>
 </ul>
 
@@ -576,11 +578,11 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
   <li id="r18">Biber, D. (1988). <em>Variation across Speech and Writing.</em> Cambridge University Press.</li>
   <li id="r19">Choe, J., Kim, J. &amp; Jung, W. (2025). Hierarchical retrieval with evidence curation for open-domain financial question answering on standardized documents. <em>Findings of ACL 2025.</em></li>
   <li id="r20">Yang, X. et al. (2024). CRAG: Comprehensive RAG benchmark. <em>NeurIPS 2024 Datasets and Benchmarks.</em> <a href="https://arxiv.org/abs/2406.04744">arXiv:2406.04744</a>.</li>
-  <li id="r21">EnterpriseRAG-Bench: A RAG benchmark for company internal knowledge (2026). <a href="https://arxiv.org/abs/2605.05253">arXiv:2605.05253</a>.</li>
+  <li id="r21">Sun, Y. et al. (2026). EnterpriseRAG-Bench: A RAG benchmark for company internal knowledge. <a href="https://arxiv.org/abs/2605.05253">arXiv:2605.05253</a>.</li>
   <li id="r22">Zeldes, A. et al. (2025). eRST: A signaled graph theory of discourse relations and organization. <em>Computational Linguistics</em> 51(1).</li>
   <li id="r23">Jang, Y. et al. (2025). From ambiguity to accuracy: The transformative effect of coreference resolution on retrieval-augmented generation systems. <em>ACL 2025 Student Research Workshop.</em></li>
   <li id="r24">Anthropic (2024). Introducing contextual retrieval. <a href="https://www.anthropic.com/news/contextual-retrieval">anthropic.com/news/contextual-retrieval</a>.</li>
-  <li id="r25">Aggregation queries over unstructured text: Benchmark and agentic method (2026). <a href="https://arxiv.org/abs/2602.01355">arXiv:2602.01355</a>.</li>
+  <li id="r25">Zhu, H. et al. (2026). Aggregation queries over unstructured text: Benchmark and agentic method. <a href="https://arxiv.org/abs/2602.01355">arXiv:2602.01355</a>.</li>
   <li id="r26">Microsoft (2025). Catch up on meetings with Microsoft 365 Copilot in Teams. <a href="https://support.microsoft.com/en-US/teams/copilot/catch-up-on-meetings-with-microsoft-365-copilot-in-teams">Microsoft Support</a>.</li>
   <li id="r27">Karpukhin, V. et al. (2020). Dense passage retrieval for open-domain question answering. <em>EMNLP.</em></li>
   <li id="r28">LangChain (2025). Chunk documents for retrieval. <a href="https://docs.langchain.com/oss/python/langchain/chunking">LangChain documentation</a>.</li>
